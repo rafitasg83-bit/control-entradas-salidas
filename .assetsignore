@@ -1,8 +1,0 @@
-.git
-.nojekyll
-.assetsignore
-wrangler.jsonc
-firebase.json
-README.md
-apps-script
-control-entradas-salidas.html
