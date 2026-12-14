@@ -2898,12 +2898,9 @@ button {
   function buildAppsScriptCode() {
     const folderId = state.settings.driveFolderId || 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
     const school = (state.settings.schoolName || 'Control Escolar').replace(/'/g, "\\'");
-    return `/**
- * Conector Google Drive — ${school}
- * Carpeta destino ID: ${folderId}
- */
+    return `// Conector Google Drive - ${school}
 const FOLDER_ID = '${folderId}';
-const SHEET_NAME = 'Registro de Entradas y Salidas — ${school}';
+const SHEET_NAME = 'Registro de Entradas y Salidas - ${school}';
 const SIGNATURES_FOLDER_NAME = 'Firmas';
 const HEADERS = [
   'ID', 'Fecha', 'Hora', 'Tipo', 'Alumno/a', 'Curso',
