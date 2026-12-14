@@ -1,0 +1,5181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Control Escolar" />
+  <title>Control de Entradas y Salidas — Gestión Escolar</title>
+  <meta name="description" content="Aplicación profesional de control de entradas y salidas del alumnado con registro automático de fecha y hora, historial filtrable, exportación a Excel y sincronización con Google Drive." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M17 7h4a2 2 0 0 1 2 2v14M7 23h18M17 7v16M9 15h4m-2-3 3 3-3 3' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+/* ==========================================================================
+   Control de Entradas y Salidas — Apple HIG Inspired Design System
+   ========================================================================== */
+
+:root {
+  /* Palette — Apple Light Appearance */
+  --bg-canvas: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-surface-secondary: #f2f2f7;
+  --bg-surface-tertiary: #e8e8ed;
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --bg-glass-strong: rgba(255, 255, 255, 0.92);
+  --bg-input: #ffffff;
+  --bg-input-focus: #ffffff;
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-tertiary: #86868b;
+  --text-on-accent: #ffffff;
+
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-medium: rgba(0, 0, 0, 0.12);
+  --border-strong: rgba(0, 0, 0, 0.18);
+
+  /* System Accents */
+  --accent-blue: #0071e3;
+  --accent-blue-hover: #0077ed;
+  --accent-blue-active: #0062c4;
+  --accent-blue-soft: rgba(0, 113, 227, 0.1);
+  --accent-blue-ring: rgba(0, 113, 227, 0.28);
+
+  --accent-green: #28a745;
+  --accent-green-vivid: #34c759;
+  --accent-green-soft: rgba(52, 199, 89, 0.13);
+  --accent-green-text: #187a30;
+
+  --accent-orange: #e07b00;
+  --accent-orange-vivid: #ff9500;
+  --accent-orange-soft: rgba(255, 149, 0, 0.13);
+  --accent-orange-text: #b56100;
+
+  --accent-red: #ff3b30;
+  --accent-red-soft: rgba(255, 59, 48, 0.11);
+  --accent-red-text: #c9261d;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.04), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.14), 0 4px 14px rgba(0, 0, 0, 0.06);
+  --shadow-pill: 0 1px 4px rgba(0, 0, 0, 0.09), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+
+  /* Geometry */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 360ms;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Apple Dark Appearance */
+[data-theme="dark"] {
+  --bg-canvas: #000000;
+  --bg-surface: #1c1c1e;
+  --bg-surface-secondary: #2c2c2e;
+  --bg-surface-tertiary: #3a3a3c;
+  --bg-glass: rgba(28, 28, 30, 0.78);
+  --bg-glass-strong: rgba(28, 28, 30, 0.94);
+  --bg-input: #2c2c2e;
+  --bg-input-focus: #323236;
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-tertiary: #8e8e93;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-medium: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --accent-blue: #0a84ff;
+  --accent-blue-hover: #2994ff;
+  --accent-blue-active: #0071e3;
+  --accent-blue-soft: rgba(10, 132, 255, 0.18);
+  --accent-blue-ring: rgba(10, 132, 255, 0.38);
+
+  --accent-green: #30d158;
+  --accent-green-vivid: #30d158;
+  --accent-green-soft: rgba(48, 209, 88, 0.18);
+  --accent-green-text: #5ee27e;
+
+  --accent-orange: #ff9f0a;
+  --accent-orange-vivid: #ff9f0a;
+  --accent-orange-soft: rgba(255, 159, 10, 0.18);
+  --accent-orange-text: #ffb946;
+
+  --accent-red: #ff453a;
+  --accent-red-soft: rgba(255, 69, 58, 0.18);
+  --accent-red-text: #ff7970;
+
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35), 0 0.5px 1px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --shadow-pill: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Reset & Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  min-height: 100vh;
+  transition: background-color var(--duration-base) var(--ease-apple),
+              color var(--duration-base) var(--ease-apple);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Top Translucent Navigation Bar
+   ========================================================================== */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.topbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #1b8bff 0%, #0066cc 100%);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+/* Apple Segmented Control */
+.segmented-nav {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-surface-secondary);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.segmented-nav-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 6px 18px;
+  border-radius: 7.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: color var(--duration-fast) var(--ease-apple);
+  white-space: nowrap;
+}
+
+.segmented-nav-btn:hover {
+  color: var(--text-primary);
+}
+
+.segmented-nav-btn.is-active {
+  color: var(--text-primary);
+  font-weight: 600;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-pill);
+}
+
+.nav-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-tertiary);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented-nav-btn.is-active .nav-badge {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.drive-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--duration-fast) var(--ease-apple),
+              border-color var(--duration-fast) var(--ease-apple),
+              background-color var(--duration-fast) var(--ease-apple);
+  white-space: nowrap;
+}
+
+.drive-pill:hover {
+  border-color: var(--border-medium);
+  background: var(--bg-surface-secondary);
+}
+
+.drive-pill:active {
+  transform: scale(0.98);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-orange-vivid);
+  flex-shrink: 0;
+}
+
+.status-dot.is-connected {
+  background: var(--accent-green-vivid);
+}
+
+.status-dot.is-syncing {
+  background: var(--accent-blue);
+  animation: pulse-dot 1.1s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-xs);
+  transition: color var(--duration-fast) var(--ease-apple),
+              background-color var(--duration-fast) var(--ease-apple),
+              transform var(--duration-fast) var(--ease-apple);
+}
+
+.icon-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-secondary);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+/* ==========================================================================
+   Main Container & View Transitions
+   ========================================================================== */
+
+.main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.view-panel {
+  animation: fade-slide-in 260ms var(--ease-spring);
+}
+
+@keyframes fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Registro View (Centered Kiosk / Reception Experience)
+   ========================================================================== */
+
+.registro-layout {
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Live Clock Header */
+.clock-header {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+.clock-date {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: -0.005em;
+  margin: 0 0 2px;
+}
+
+.clock-time {
+  font-size: clamp(38px, 7vw, 52px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.clock-meta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Main Surface Card */
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  padding: 26px;
+}
+
+.card-compact {
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Movement Type Selector (Entrada / Salida) */
+.movement-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 5px;
+  background: var(--bg-surface-secondary);
+  border-radius: 15px;
+  margin-bottom: 24px;
+}
+
+.movement-option {
+  position: relative;
+  border: 1.5px solid transparent;
+  background: transparent;
+  border-radius: 11px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+  transition: all var(--duration-base) var(--ease-spring);
+}
+
+.movement-option:hover {
+  color: var(--text-primary);
+}
+
+.movement-option .movement-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-surface-tertiary);
+  color: var(--text-secondary);
+  transition: all var(--duration-base) var(--ease-spring);
+}
+
+.movement-option[data-type="entrada"].is-selected {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  border-color: rgba(52, 199, 89, 0.25);
+}
+
+.movement-option[data-type="entrada"].is-selected .movement-icon {
+  background: var(--accent-green-soft);
+  color: var(--accent-green-text);
+}
+
+.movement-option[data-type="salida"].is-selected {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  border-color: rgba(255, 149, 0, 0.28);
+}
+
+.movement-option[data-type="salida"].is-selected .movement-icon {
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-text);
+}
+
+/* Form Layout */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-optional {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.input,
+.select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 15px;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-apple),
+              box-shadow var(--duration-fast) var(--ease-apple),
+              background-color var(--duration-fast) var(--ease-apple);
+}
+
+.input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.input:hover,
+.select:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--accent-blue);
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 3.5px var(--accent-blue-ring);
+}
+
+.input.is-invalid,
+.select.is-invalid {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 3px var(--accent-red-soft);
+}
+
+.field-error {
+  font-size: 12px;
+  color: var(--accent-red-text);
+  margin-top: 2px;
+}
+
+/* Autocomplete Dropdown */
+.autocomplete-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--bg-glass-strong);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--border-medium);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.autocomplete-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 11px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--text-primary);
+  transition: background-color 120ms ease;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item:focus {
+  background: var(--accent-blue-soft);
+  outline: none;
+}
+
+.autocomplete-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Relationship Tactile Pills */
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-pill {
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all var(--duration-fast) var(--ease-apple);
+}
+
+.choice-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.choice-pill.is-selected {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-surface);
+  font-weight: 500;
+}
+
+/* Course Row (Curso + Grupo dinámico según líneas 1–4) */
+.course-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.course-row.is-single-line {
+  grid-template-columns: 1fr;
+}
+
+.group-segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(38px, 1fr);
+  height: 46px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.group-seg-btn {
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: all var(--duration-fast) var(--ease-apple);
+}
+
+.group-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.group-seg-btn.is-selected {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-pill);
+}
+
+/* Primary Submit Button */
+.btn-primary {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 13px;
+  background: var(--accent-blue);
+  color: var(--text-on-accent);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25);
+  transition: transform var(--duration-fast) var(--ease-apple),
+              background-color var(--duration-fast) var(--ease-apple),
+              box-shadow var(--duration-fast) var(--ease-apple);
+  margin-top: 6px;
+}
+
+.btn-primary:hover {
+  background: var(--accent-blue-hover);
+  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.32);
+}
+
+.btn-primary:active {
+  transform: scale(0.985);
+}
+
+.btn-primary.is-entrada {
+  background: var(--accent-green);
+  box-shadow: 0 4px 14px rgba(40, 167, 69, 0.24);
+}
+
+.btn-primary.is-entrada:hover {
+  filter: brightness(1.05);
+}
+
+.btn-primary.is-salida {
+  background: var(--accent-orange);
+  box-shadow: 0 4px 14px rgba(224, 123, 0, 0.24);
+}
+
+.btn-primary.is-salida:hover {
+  filter: brightness(1.05);
+}
+
+.btn-secondary {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color var(--duration-fast) var(--ease-apple),
+              border-color var(--duration-fast) var(--ease-apple),
+              transform var(--duration-fast) var(--ease-apple);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-surface-secondary);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.btn-blue-sm {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color var(--duration-fast) var(--ease-apple),
+              transform var(--duration-fast) var(--ease-apple);
+}
+
+.btn-blue-sm:hover {
+  background: var(--accent-blue-hover);
+}
+
+.btn-blue-sm:active {
+  transform: scale(0.98);
+}
+
+.btn-danger-soft {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: none;
+  background: var(--accent-red-soft);
+  color: var(--accent-red-text);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.btn-danger-soft:hover {
+  opacity: 0.85;
+}
+
+/* Confirmation State inside Card */
+.confirmation-view {
+  text-align: center;
+  padding: 12px 6px 4px;
+  animation: fade-slide-in 260ms var(--ease-spring);
+}
+
+.check-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  animation: pop-in 380ms var(--ease-spring);
+}
+
+.check-circle.is-entrada {
+  background: var(--accent-green-soft);
+  color: var(--accent-green-text);
+}
+
+.check-circle.is-salida {
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-text);
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.confirmation-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
+}
+
+.confirmation-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0 0 20px;
+}
+
+.receipt-list {
+  background: var(--bg-surface-secondary);
+  border-radius: 14px;
+  padding: 4px 16px;
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 14px;
+}
+
+.receipt-row:last-child {
+  border-bottom: none;
+}
+
+.receipt-key {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.receipt-val {
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirmation-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Recent Today List */
+.recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.recent-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-blue);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.recent-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.recent-item:first-child {
+  padding-top: 2px;
+}
+
+.recent-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.recent-main {
+  min-width: 0;
+}
+
+.recent-student {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-detail {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.recent-time {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.recent-course {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-entrada {
+  background: var(--accent-green-soft);
+  color: var(--accent-green-text);
+}
+
+.badge-salida {
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-text);
+}
+
+.badge-course {
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Historial View (Admin / Secretaría)
+   ========================================================================== */
+
+.historial-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 4px;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* KPI Strip */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stat-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  box-shadow: var(--shadow-xs);
+}
+
+.stat-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.stat-value.is-green { color: var(--accent-green-text); }
+.stat-value.is-orange { color: var(--accent-orange-text); }
+
+/* Filter Bar */
+.filter-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  transition: all var(--duration-fast) var(--ease-apple);
+}
+
+.search-input:focus {
+  background: var(--bg-input-focus);
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-ring);
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-surface-tertiary);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.filter-select,
+.filter-date {
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.filter-select:focus,
+.filter-date:focus {
+  border-color: var(--accent-blue);
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 3px var(--accent-blue-ring);
+}
+
+.date-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-chip {
+  border: none;
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: all var(--duration-fast) var(--ease-apple);
+}
+
+.preset-chip:hover {
+  color: var(--text-primary);
+}
+
+.preset-chip.is-active {
+  background: var(--text-primary);
+  color: var(--bg-surface);
+}
+
+.date-range-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Table Container */
+.table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.records-table th {
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.records-table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.records-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.records-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.records-table tbody tr:hover {
+  background: var(--bg-surface-secondary);
+}
+
+.cell-datetime {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-time {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cell-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cell-primary {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.cell-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sync-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.sync-icon.is-synced {
+  color: var(--accent-green-text);
+}
+
+.row-delete-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  transition: all var(--duration-fast) ease;
+}
+
+.row-delete-btn:hover {
+  background: var(--accent-red-soft);
+  color: var(--accent-red-text);
+}
+
+/* Mobile Stacked List (visible only on small screens) */
+.mobile-records {
+  display: none;
+}
+
+.empty-state {
+  padding: 52px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--bg-surface-secondary);
+  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 4px;
+}
+
+.empty-desc {
+  font-size: 13.5px;
+  margin: 0 0 16px;
+}
+
+/* Demo Notice Banner */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--accent-blue-soft);
+  color: var(--text-primary);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Modal Sheet (Ajustes & Google Drive)
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fade-in 180ms ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 580px;
+  max-height: min(88vh, 760px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sheet-up 240ms var(--ease-spring);
+}
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.modal-body {
+  padding: 20px 22px 26px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.settings-card {
+  background: var(--bg-surface-secondary);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drive-folder-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.drive-folder-link {
+  color: var(--accent-blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.drive-folder-link:hover {
+  text-decoration: underline;
+}
+
+.steps-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.steps-list strong {
+  color: var(--text-primary);
+}
+
+.code-preview {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  max-height: 140px;
+  overflow: auto;
+  color: var(--text-secondary);
+  white-space: pre;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 120;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 240ms var(--ease-spring);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 820px) {
+  .topbar-inner {
+    grid-template-columns: 1fr auto;
+    row-gap: 10px;
+  }
+
+  .segmented-nav {
+    grid-column: 1 / -1;
+    order: 3;
+    width: 100%;
+  }
+
+  .stats-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .date-range-inline {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding: 18px 14px 48px;
+  }
+
+  .card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .movement-option {
+    padding: 11px 10px;
+    font-size: 14px;
+  }
+
+  .table-scroll {
+    display: none;
+  }
+
+  .mobile-records {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobile-record-card {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mobile-record-card:last-child {
+    border-bottom: none;
+  }
+
+  .mobile-record-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobile-record-meta {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .drive-pill-label {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   DNI / NIE & Touch Signature Pad (Tablet / Apple Pencil Ready)
+   ========================================================================== */
+
+.input-uppercase {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dni-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.dni-hint.is-valid {
+  color: var(--accent-green-text);
+}
+
+.dni-hint.is-warn {
+  color: var(--accent-orange-text);
+}
+
+.signature-pad-wrap {
+  position: relative;
+  width: 100%;
+  height: 174px;
+  border-radius: 15px;
+  border: 1.5px solid var(--border-medium);
+  background: var(--bg-surface-secondary);
+  overflow: hidden;
+  transition: border-color var(--duration-fast) var(--ease-apple),
+              box-shadow var(--duration-fast) var(--ease-apple),
+              background-color var(--duration-fast) var(--ease-apple);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.signature-pad-wrap.is-drawing {
+  border-color: var(--accent-blue);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3.5px var(--accent-blue-ring);
+}
+
+.signature-pad-wrap.has-signature {
+  background: var(--bg-surface);
+}
+
+.signature-pad-wrap.is-invalid {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 3px var(--accent-red-soft);
+}
+
+.signature-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-guide {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 34px;
+  border-bottom: 1px dashed var(--border-medium);
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 5px;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.signature-guide-mark {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  line-height: 1;
+}
+
+.signature-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.signature-pad-wrap.has-signature .signature-placeholder {
+  opacity: 0;
+}
+
+.signature-clear-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--duration-fast) ease;
+}
+
+.signature-clear-btn:hover {
+  color: var(--accent-red-text);
+  border-color: var(--border-medium);
+}
+
+/* Signature inside Confirmation Receipt */
+.receipt-signature-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.receipt-signature-box img {
+  max-width: 100%;
+  max-height: 92px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Signature Thumbnail in Historial */
+.sig-thumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--accent-blue);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all var(--duration-fast) ease;
+}
+
+.sig-thumb-btn:hover {
+  background: var(--accent-blue-soft);
+  border-color: rgba(0, 113, 227, 0.25);
+}
+
+.sig-mini-preview {
+  width: 34px;
+  height: 18px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 1px;
+}
+
+.cell-dni {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Signature Quick Look Modal */
+.signature-modal-canvas-box {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+}
+
+.signature-modal-canvas-box img {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ==========================================================================
+   PIN Passcode Sheet (iPadOS / Apple Style) & Security Controls
+   ========================================================================== */
+
+.nav-lock-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-tertiary);
+}
+
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(0, 113, 227, 0.22);
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all var(--duration-fast) ease;
+}
+
+.lock-pill:hover {
+  filter: brightness(0.95);
+}
+
+.privacy-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+  padding: 4px 12px;
+  text-align: center;
+}
+
+.auto-reset-note {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pin-sheet {
+  width: 100%;
+  max-width: 344px;
+  background: var(--bg-glass-strong);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  padding: 24px 24px 22px;
+  text-align: center;
+  animation: sheet-up 240ms var(--ease-spring);
+}
+
+.pin-lock-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  display: grid;
+  place-items: center;
+}
+
+.pin-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+
+.pin-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 18px;
+}
+
+.pin-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.pin-dots.is-shaking {
+  animation: pin-shake 360ms ease;
+}
+
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(9px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.pin-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  transition: transform 140ms var(--ease-spring), background-color 140ms ease, border-color 140ms ease;
+}
+
+.pin-dot.is-filled {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  transform: scale(1.08);
+}
+
+.pin-error-text {
+  min-height: 18px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent-red-text);
+  margin: 0 0 14px;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  justify-content: center;
+  gap: 12px 18px;
+  margin-bottom: 14px;
+}
+
+.pin-key {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 400;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-xs);
+  transition: transform 110ms ease, background-color 120ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pin-key:hover {
+  background: var(--bg-surface-secondary);
+}
+
+.pin-key:active {
+  transform: scale(0.92);
+  background: var(--bg-surface-tertiary);
+}
+
+.pin-key-ghost {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pin-key-ghost:hover {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+}
+
+/* Apple iOS Switch in Settings */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.toggle-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.apple-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 27px;
+  flex-shrink: 0;
+}
+
+.apple-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.apple-switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--bg-surface-tertiary);
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.apple-switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 23px;
+  height: 23px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  transition: transform 200ms var(--ease-spring);
+}
+
+.apple-switch input:checked + .apple-switch-slider {
+  background: var(--accent-green-vivid);
+}
+
+.apple-switch input:checked + .apple-switch-slider::before {
+  transform: translateX(19px);
+}
+
+.pin-change-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 520px) {
+  .pin-change-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pin-change-grid button {
+    grid-column: 1 / -1;
+  }
+}
+
+
+
+  </style>
+</head>
+<body>
+  <!-- Top Translucent Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+            <path d="M2 20h20"/>
+            <path d="M13 4v16"/>
+            <path d="M5 12h4"/>
+            <path d="m7 9 3 3-3 3"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="schoolNameDisplay">Control Escolar</span>
+          <span class="brand-subtitle">Entradas y salidas</span>
+        </div>
+      </div>
+
+      <nav class="segmented-nav" role="tablist" aria-label="Vistas de la aplicación">
+        <button id="tabBtnRegistro" class="segmented-nav-btn is-active" role="tab" aria-selected="true" aria-controls="viewRegistro" data-tab="registro">
+          Registro
+        </button>
+        <button id="tabBtnHistorial" class="segmented-nav-btn" role="tab" aria-selected="false" aria-controls="viewHistorial" data-tab="historial">
+          <span class="nav-lock-icon" id="navHistorialLockIcon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <span>Historial</span>
+          <span class="nav-badge" id="todayCountBadge" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btnLockSession" class="lock-pill" type="button" hidden title="Bloquear panel y volver a modo recepción">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Bloquear</span>
+        </button>
+        <button id="btnOpenDriveSettings" class="drive-pill" type="button" title="Configurar carpeta de Google Drive">
+          <span class="status-dot" id="driveStatusDot"></span>
+          <span class="drive-pill-label" id="driveStatusLabel">Guardado local</span>
+        </button>
+        <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Cambiar apariencia claro u oscuro" title="Apariencia claro / oscuro">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ================================================================
+         VISTA 1: REGISTRO DE ENTRADA / SALIDA
+         ================================================================ -->
+    <section id="viewRegistro" class="view-panel" role="tabpanel" aria-labelledby="tabBtnRegistro">
+      <div class="registro-layout">
+        <!-- Live Clock & Date -->
+        <div class="clock-header">
+          <p class="clock-date" id="liveDate">—</p>
+          <h1 class="clock-time" id="liveTime">00:00:00</h1>
+          <div class="clock-meta">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>La fecha y hora se registran automáticamente</span>
+          </div>
+        </div>
+
+        <!-- Primary Form Card -->
+        <div class="card">
+          <form id="entryForm" novalidate>
+            <!-- Movement Type Switch -->
+            <div class="movement-toggle" role="radiogroup" aria-label="Tipo de movimiento">
+              <button type="button" id="btnTypeEntrada" class="movement-option is-selected" data-type="entrada" aria-pressed="true">
+                <span class="movement-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                    <polyline points="10 17 15 12 10 7"/>
+                    <line x1="15" x2="3" y1="12" y2="12"/>
+                  </svg>
+                </span>
+                <span>Entrada</span>
+              </button>
+              <button type="button" id="btnTypeSalida" class="movement-option" data-type="salida" aria-pressed="false">
+                <span class="movement-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                  </svg>
+                </span>
+                <span>Salida</span>
+              </button>
+            </div>
+
+            <div class="form-section">
+              <!-- Alumno + Curso -->
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="inputStudent">
+                    <span>Alumno / a</span>
+                  </label>
+                  <input
+                    id="inputStudent"
+                    name="student"
+                    type="text"
+                    class="input"
+                    placeholder="Nombre y apellidos"
+                    autocomplete="off"
+                    required
+                  />
+                  <div id="studentSuggestions" class="autocomplete-menu" hidden></div>
+                  <span id="errorStudent" class="field-error" hidden>Introduce el nombre del alumno/a.</span>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="selectCourse">
+                    <span>Curso y grupo</span>
+                  </label>
+                  <div class="course-row" id="courseRow">
+                    <select id="selectCourse" name="course" class="select" required>
+                      <option value="">Curso…</option>
+                      <optgroup label="Educación Infantil">
+                        <option value="Infantil 3 años">Infantil 3 años</option>
+                        <option value="Infantil 4 años">Infantil 4 años</option>
+                        <option value="Infantil 5 años">Infantil 5 años</option>
+                      </optgroup>
+                      <optgroup label="Educación Primaria">
+                        <option value="1.º Primaria">1.º Primaria</option>
+                        <option value="2.º Primaria">2.º Primaria</option>
+                        <option value="3.º Primaria">3.º Primaria</option>
+                        <option value="4.º Primaria">4.º Primaria</option>
+                        <option value="5.º Primaria">5.º Primaria</option>
+                        <option value="6.º Primaria">6.º Primaria</option>
+                      </optgroup>
+                    </select>
+                    <div class="group-segmented" id="groupSegmented" role="radiogroup" aria-label="Grupo">
+                      <button type="button" class="group-seg-btn is-selected" data-group="A" aria-pressed="true">A</button>
+                      <button type="button" class="group-seg-btn" data-group="B" aria-pressed="false">B</button>
+                    </div>
+                  </div>
+                  <span id="errorCourse" class="field-error" hidden>Selecciona el curso.</span>
+                </div>
+              </div>
+
+              <!-- Familiar + DNI -->
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="inputGuardian">
+                    <span>Familiar o persona autorizada</span>
+                  </label>
+                  <input
+                    id="inputGuardian"
+                    name="guardian"
+                    type="text"
+                    class="input"
+                    placeholder="Nombre y apellidos"
+                    autocomplete="off"
+                    required
+                  />
+                  <div id="guardianSuggestions" class="autocomplete-menu" hidden></div>
+                  <span id="errorGuardian" class="field-error" hidden>Introduce el nombre del familiar.</span>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputDni">
+                    <span>DNI / NIE</span>
+                    <span id="dniHint" class="dni-hint"></span>
+                  </label>
+                  <input
+                    id="inputDni"
+                    name="dni"
+                    type="text"
+                    class="input input-uppercase"
+                    placeholder="12345678A"
+                    maxlength="16"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    required
+                  />
+                  <span id="errorDni" class="field-error" hidden>Introduce el DNI / NIE de la persona adulta.</span>
+                </div>
+              </div>
+
+              <!-- Parentesco Pills -->
+              <div class="field">
+                <span class="field-label">Parentesco</span>
+                <div class="pill-group" id="relationshipGroup" role="radiogroup" aria-label="Parentesco">
+                  <button type="button" class="choice-pill is-selected" data-value="Madre">Madre</button>
+                  <button type="button" class="choice-pill" data-value="Padre">Padre</button>
+                  <button type="button" class="choice-pill" data-value="Tutor/a legal">Tutor/a legal</button>
+                  <button type="button" class="choice-pill" data-value="Abuelo/a">Abuelo/a</button>
+                  <button type="button" class="choice-pill" data-value="Familiar autorizado">Autorizado/a</button>
+                </div>
+              </div>
+
+              <!-- Observaciones opcional -->
+              <div class="field">
+                <label class="field-label" for="inputNotes">
+                  <span>Observaciones</span>
+                  <span class="field-optional">Opcional</span>
+                </label>
+                <input
+                  id="inputNotes"
+                  name="notes"
+                  type="text"
+                  class="input"
+                  placeholder="Ej.: cita médica, llegada tardía, salida anticipada…"
+                />
+              </div>
+
+              <!-- Firma táctil -->
+              <div class="field">
+                <div class="field-label">
+                  <span>Firma de la persona adulta</span>
+                  <span class="field-optional">Táctil · Dedo o lápiz</span>
+                </div>
+                <div id="signaturePadWrap" class="signature-pad-wrap">
+                  <canvas id="signatureCanvas" class="signature-canvas" aria-label="Área de firma táctil"></canvas>
+                  <div class="signature-guide" aria-hidden="true">
+                    <span class="signature-guide-mark">×</span>
+                  </div>
+                  <div class="signature-placeholder" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                    </svg>
+                    <span>Firma aquí con el dedo o Apple Pencil</span>
+                  </div>
+                  <button id="btnClearSignature" type="button" class="signature-clear-btn" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M19 6l-1 14H6L5 6"/>
+                    </svg>
+                    <span>Borrar</span>
+                  </button>
+                </div>
+                <span id="errorSignature" class="field-error" hidden>Por favor, firma en el recuadro antes de registrar.</span>
+              </div>
+
+              <button id="btnSubmitRecord" type="submit" class="btn-primary is-entrada">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span id="submitBtnLabel">Registrar Entrada</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Confirmation State -->
+          <div id="confirmationView" class="confirmation-view" hidden>
+            <div id="confirmCheckCircle" class="check-circle is-entrada" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <h2 id="confirmTitle" class="confirmation-title">Entrada registrada</h2>
+            <p id="confirmSubtitle" class="confirmation-sub">El movimiento ha quedado guardado correctamente.</p>
+
+            <div id="confirmReceipt" class="receipt-list"></div>
+
+            <div class="confirmation-actions">
+              <button id="btnNewEntry" type="button" class="btn-blue-sm">
+                Nuevo registro
+              </button>
+              <button id="btnGoToHistoryFromConfirm" type="button" class="btn-secondary">
+                Ver historial
+              </button>
+            </div>
+            <div id="autoResetNote" class="auto-reset-note" hidden></div>
+          </div>
+        </div>
+
+        <!-- Recent Today Strip (hidden in Kiosk/Privacy mode while locked) -->
+        <div class="card card-compact" id="recentTodayCard">
+          <div class="recent-header">
+            <h2 class="recent-title" id="recentTodayTitle">Últimos movimientos de hoy</h2>
+            <button id="btnSeeAllHistory" type="button" class="link-btn">
+              Ver historial
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+          <div id="recentTodayList" class="recent-list"></div>
+        </div>
+
+        <div id="privacyFooter" class="privacy-note" hidden>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Modo recepción privado · El historial y los ajustes están protegidos con PIN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VISTA 2: HISTORIAL Y EXPORTACIÓN (SECRETARÍA / CONSERJERÍA)
+         ================================================================ -->
+    <section id="viewHistorial" class="view-panel" role="tabpanel" aria-labelledby="tabBtnHistorial" hidden>
+      <div class="historial-header">
+        <div>
+          <h2 class="page-title">Historial de accesos</h2>
+          <p class="page-subtitle">Consulta, filtra y exporta los registros de entradas y salidas del centro.</p>
+        </div>
+        <div class="header-actions">
+          <button id="btnSyncDriveNow" type="button" class="btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 16h5v5"/>
+            </svg>
+            <span id="btnSyncLabel">Google Drive</span>
+          </button>
+          <button id="btnExportCsv" type="button" class="btn-blue-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+            <span>Exportar CSV (Excel)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Demo Banner (only visible if demo records exist) -->
+      <div id="demoBanner" class="demo-banner" hidden>
+        <span>Incluye registros de ejemplo para probar la búsqueda, filtros y exportación.</span>
+        <button id="btnClearDemo" type="button" class="btn-secondary" style="height: 30px; font-size: 12.5px;">
+          Eliminar ejemplos
+        </button>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="stats-strip">
+        <div class="stat-tile">
+          <div class="stat-label">Registros filtrados</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Entradas</div>
+          <div class="stat-value is-green" id="statEntradas">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Salidas</div>
+          <div class="stat-value is-orange" id="statSalidas">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Alumnos distintos</div>
+          <div class="stat-value" id="statAlumnos">0</div>
+        </div>
+      </div>
+
+      <!-- Filters Card -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="filterSearch" type="search" class="search-input" placeholder="Buscar alumno, familiar, parentesco u observación…" />
+            <button id="btnClearSearch" type="button" class="search-clear" aria-label="Limpiar búsqueda" hidden>×</button>
+          </div>
+
+          <select id="filterCourse" class="filter-select" aria-label="Filtrar por curso">
+            <option value="">Todos los cursos</option>
+          </select>
+
+          <select id="filterType" class="filter-select" aria-label="Filtrar por tipo">
+            <option value="">Entradas y salidas</option>
+            <option value="entrada">Solo entradas</option>
+            <option value="salida">Solo salidas</option>
+          </select>
+        </div>
+
+        <div class="filter-row">
+          <div class="date-presets" role="group" aria-label="Filtro rápido de fecha">
+            <button type="button" class="preset-chip is-active" data-range="today">Hoy</button>
+            <button type="button" class="preset-chip" data-range="yesterday">Ayer</button>
+            <button type="button" class="preset-chip" data-range="week">Últimos 7 días</button>
+            <button type="button" class="preset-chip" data-range="month">Este mes</button>
+            <button type="button" class="preset-chip" data-range="all">Todo</button>
+          </div>
+
+          <div class="date-range-inline">
+            <span class="date-field">
+              <label for="filterDateFrom">Desde</label>
+              <input id="filterDateFrom" type="date" class="filter-date" />
+            </span>
+            <span class="date-field">
+              <label for="filterDateTo">Hasta</label>
+              <input id="filterDateTo" type="date" class="filter-date" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records Table / Mobile Cards -->
+      <div class="table-card">
+        <div class="table-scroll" id="tableContainer">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Movimiento</th>
+                <th>Alumno / a</th>
+                <th>Curso</th>
+                <th>Familiar</th>
+                <th>DNI / NIE</th>
+                <th>Parentesco</th>
+                <th>Firma</th>
+                <th>Observaciones</th>
+                <th>Drive</th>
+                <th aria-label="Acciones"></th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="mobileRecordsList" class="mobile-records"></div>
+
+        <div id="emptyHistoryState" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" x2="8" y1="13" y2="13"/>
+              <line x1="16" x2="8" y1="17" y2="17"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">Sin registros para estos filtros</h3>
+          <p class="empty-desc">Prueba a ampliar el rango de fechas o registra una nueva entrada o salida.</p>
+          <button id="btnResetFilters" type="button" class="btn-secondary">Mostrar todos los registros</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       MODAL SHEET: AJUSTES Y CONEXIÓN GOOGLE DRIVE
+       ================================================================ -->
+  <div id="settingsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">Ajustes y Google Drive</h2>
+        <button id="btnCloseSettings" type="button" class="icon-btn" aria-label="Cerrar ajustes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Centro educativo (Multi-colegio) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Centro educativo</h3>
+          <div class="settings-card">
+            <div class="field">
+              <label class="field-label" for="inputSchoolName">Nombre del colegio</label>
+              <div class="inline-actions">
+                <input id="inputSchoolName" type="text" class="input" style="height: 40px; flex: 1;" placeholder="Ej.: CEIP San Miguel" />
+                <button id="btnSaveSchoolName" type="button" class="btn-blue-sm">Guardar</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Etapas educativas del centro</span>
+              <div class="pill-group" id="settingsStagesGroup">
+                <button type="button" class="choice-pill is-selected" data-stage="infantil">Infantil (3–5 años)</button>
+                <button type="button" class="choice-pill is-selected" data-stage="primaria">Primaria (1.º–6.º)</button>
+                <button type="button" class="choice-pill" data-stage="eso">ESO (1.º–4.º)</button>
+                <button type="button" class="choice-pill" data-stage="bachillerato">Bachillerato</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Número de líneas (grupos por curso)</span>
+              <div class="pill-group" id="settingsLinesGroup">
+                <button type="button" class="choice-pill" data-lines="1">Línea 1 (único)</button>
+                <button type="button" class="choice-pill is-selected" data-lines="2">Línea 2 (A–B)</button>
+                <button type="button" class="choice-pill" data-lines="3">Línea 3 (A–C)</button>
+                <button type="button" class="choice-pill" data-lines="4">Línea 4 (A–D)</button>
+              </div>
+            </div>
+
+            <div style="padding-top: 8px; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+              <span style="font-size: 12px; color: var(--text-secondary);">¿Más tablets u ordenadores en este colegio?</span>
+              <button id="btnCopySchoolShareLink" type="button" class="btn-secondary" style="height: 34px; font-size: 12.5px;">
+                Copiar enlace de configuración
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Drive (editable por colegio) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Carpeta de Google Drive del colegio</h3>
+          <div class="settings-card">
+            <div class="field">
+              <label class="field-label" for="inputDriveFolder">
+                <span>Enlace o ID de la carpeta de Drive</span>
+                <a id="driveFolderOpenLink" class="drive-folder-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir carpeta ↗</a>
+              </label>
+              <div class="inline-actions">
+                <input
+                  id="inputDriveFolder"
+                  type="text"
+                  class="input"
+                  style="height: 40px; flex: 1;"
+                  placeholder="Pega el enlace https://drive.google.com/drive/folders/… o su ID"
+                />
+                <button id="btnSaveDriveFolder" type="button" class="btn-secondary" style="height: 40px;">Guardar</button>
+              </div>
+              <span id="driveFolderParsedMsg" style="font-size: 11.5px; color: var(--text-tertiary);"></span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputScriptUrl">
+                <span>URL de la aplicación web (Google Apps Script)</span>
+              </label>
+              <input
+                id="inputScriptUrl"
+                type="url"
+                class="input"
+                style="height: 40px;"
+                placeholder="https://script.google.com/macros/s/…/exec"
+              />
+            </div>
+
+            <div class="inline-actions">
+              <button id="btnSaveAndTestDrive" type="button" class="btn-blue-sm">Conectar y probar</button>
+              <button id="btnSyncPending" type="button" class="btn-secondary" hidden>Sincronizar pendientes</button>
+              <button id="btnDisconnectDrive" type="button" class="btn-secondary" hidden>Desconectar</button>
+            </div>
+
+            <div id="driveConnectionMsg" style="font-size: 12.5px; color: var(--text-secondary);"></div>
+
+            <details style="margin-top: 4px;">
+              <summary style="font-size: 13px; font-weight: 500; cursor: pointer; color: var(--accent-blue);">
+                ¿Cómo activar el guardado automático en Drive para este colegio? (2 min)
+              </summary>
+              <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+                <ol class="steps-list">
+                  <li>Crea una carpeta en el Google Drive del colegio y pega su enlace arriba.</li>
+                  <li>Abre <a class="drive-folder-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> y pulsa <strong>Nuevo proyecto</strong>.</li>
+                  <li>Pulsa <strong>Copiar código Code.gs</strong> (se genera automáticamente con el ID de tu carpeta) y pégalo en el editor.</li>
+                  <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (<em>Ejecutar como: Yo</em> · <em>Acceso: Cualquier usuario</em>) y pega la URL <code>/exec</code> arriba.</li>
+                </ol>
+                <div class="inline-actions">
+                  <button id="btnCopyAppsScript" type="button" class="btn-secondary">Copiar código Code.gs</button>
+                </div>
+                <pre id="appsScriptSnippet" class="code-preview"></pre>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Seguridad / PIN (Modo Tablet) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Seguridad y PIN (Modo tablet)</h3>
+          <div class="settings-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Proteger Historial y Ajustes con PIN</span>
+                <span class="toggle-desc">Pide código de 4 dígitos al personal y bloquea automáticamente al volver a Registro.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="togglePinEnabled" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Modo privacidad en recepción (RGPD)</span>
+                <span class="toggle-desc">Oculta el listado del día y el autocompletado de otras familias mientras la tablet está bloqueada.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="togglePrivacyMode" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="field" style="padding-top: 4px; border-top: 1px solid var(--border-subtle);">
+              <label class="field-label" for="inputNewPin">
+                <span>Cambiar PIN de 4 dígitos</span>
+                <span class="field-optional">Por defecto: 1234</span>
+              </label>
+              <div class="pin-change-grid">
+                <input id="inputNewPin" type="password" inputmode="numeric" maxlength="4" class="input" style="height: 40px;" placeholder="Nuevo PIN (4)" autocomplete="new-password" />
+                <input id="inputConfirmPin" type="password" inputmode="numeric" maxlength="4" class="input" style="height: 40px;" placeholder="Repetir PIN" autocomplete="new-password" />
+                <button id="btnSavePin" type="button" class="btn-blue-sm">Cambiar PIN</button>
+              </div>
+              <span id="pinChangeMsg" style="font-size: 12px; color: var(--text-secondary);"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Datos y copias de seguridad</h3>
+          <div class="settings-card">
+            <div class="inline-actions">
+              <button id="btnSettingsExportCsv" type="button" class="btn-secondary">Descargar CSV (Excel)</button>
+              <button id="btnExportJson" type="button" class="btn-secondary">Descargar respaldo JSON</button>
+              <button id="btnResetAllData" type="button" class="btn-danger-soft">Vaciar historial local</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: VISOR DE FIRMA (QUICK LOOK)
+       ================================================================ -->
+  <div id="signatureModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="signatureModalTitle">
+    <div class="modal-sheet" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2 id="signatureModalTitle" class="modal-title">Firma registrada</h2>
+        <button id="btnCloseSignatureModal" type="button" class="icon-btn" aria-label="Cerrar visor de firma">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="signature-modal-canvas-box">
+          <img id="signatureModalImg" alt="Firma digital del familiar" />
+        </div>
+        <div id="signatureModalDetails" class="receipt-list" style="margin-bottom: 0;"></div>
+        <div class="inline-actions" style="justify-content: flex-end;">
+          <a id="btnDownloadSignatureImg" class="btn-secondary" download="firma.png" style="text-decoration: none;">
+            Descargar imagen PNG
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: PIN DE ACCESO (ESTILO iPAD)
+       ================================================================ -->
+  <div id="pinModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="pin-sheet">
+      <div class="pin-lock-circle" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 id="pinModalTitle" class="pin-title">Acceso personal del centro</h2>
+      <p id="pinModalSubtitle" class="pin-subtitle">Introduce el PIN de 4 dígitos para continuar</p>
+
+      <div id="pinDots" class="pin-dots" aria-label="Dígitos introducidos">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <p id="pinErrorText" class="pin-error-text"></p>
+
+      <div class="pin-keypad" id="pinKeypad">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" class="pin-key pin-key-ghost" id="btnCancelPin">Cancelar</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" class="pin-key pin-key-ghost" id="btnBackspacePin" aria-label="Borrar dígito">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+            <line x1="18" x2="12" y1="9" y2="15"/>
+            <line x1="12" x2="18" y1="9" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+/* ==========================================================================
+   Control de Entradas y Salidas — Lógica de Aplicación + Sincronización Drive
+   ========================================================================== */
+
+(() => {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    RECORDS: 'ces_records_v1',
+    SETTINGS: 'ces_settings_v1',
+    THEME: 'ces_theme_v1',
+    DEMO_DISMISSED: 'ces_demo_seeded_v1'
+  };
+
+  const STAGE_COURSES = {
+    infantil: {
+      label: 'Educación Infantil',
+      courses: ['Infantil 3 años', 'Infantil 4 años', 'Infantil 5 años']
+    },
+    primaria: {
+      label: 'Educación Primaria',
+      courses: ['1.º Primaria', '2.º Primaria', '3.º Primaria', '4.º Primaria', '5.º Primaria', '6.º Primaria']
+    },
+    eso: {
+      label: 'Educación Secundaria (ESO)',
+      courses: ['1.º ESO', '2.º ESO', '3.º ESO', '4.º ESO']
+    },
+    bachillerato: {
+      label: 'Bachillerato',
+      courses: ['1.º Bachillerato', '2.º Bachillerato']
+    }
+  };
+
+  function extractDriveFolderId(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    const folderMatch = val.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+    if (folderMatch) return folderMatch[1];
+    const idParam = val.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if (idParam) return idParam[1];
+    if (/^[a-zA-Z0-9_-]{10,}$/.test(val)) return val;
+    return '';
+  }
+
+  function buildAppsScriptCode() {
+    const folderId = state.settings.driveFolderId || 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
+    const school = (state.settings.schoolName || 'Control Escolar').replace(/'/g, "\\'");
+    return `/**
+ * Conector Google Drive — ${school}
+ * Carpeta destino ID: ${folderId}
+ */
+const FOLDER_ID = '${folderId}';
+const SHEET_NAME = 'Registro de Entradas y Salidas — ${school}';
+const SIGNATURES_FOLDER_NAME = 'Firmas';
+const HEADERS = [
+  'ID', 'Fecha', 'Hora', 'Tipo', 'Alumno/a', 'Curso',
+  'Familiar', 'DNI / NIE', 'Parentesco', 'Firma (Drive)', 'Observaciones', 'Timestamp ISO'
+];
+
+function getOrCreateSpreadsheet_() {
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  const files = folder.getFilesByName(SHEET_NAME);
+  if (files.hasNext()) return SpreadsheetApp.openById(files.next().getId());
+  const ss = SpreadsheetApp.create(SHEET_NAME);
+  const file = DriveApp.getFileById(ss.getId());
+  folder.addFile(file);
+  DriveApp.getRootFolder().removeFile(file);
+  const sheet = ss.getActiveSheet();
+  sheet.setName('Registros');
+  sheet.appendRow(HEADERS);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  return ss;
+}
+
+function getOrCreateSignaturesFolder_() {
+  const parent = DriveApp.getFolderById(FOLDER_ID);
+  const folders = parent.getFoldersByName(SIGNATURES_FOLDER_NAME);
+  return folders.hasNext() ? folders.next() : parent.createFolder(SIGNATURES_FOLDER_NAME);
+}
+
+function saveSignatureImage_(rec) {
+  if (!rec.signatureDataUrl || rec.signatureDataUrl.indexOf('data:image/png;base64,') !== 0) return '';
+  const base64 = rec.signatureDataUrl.replace(/^data:image\\/png;base64,/, '');
+  const bytes = Utilities.base64Decode(base64);
+  const safeStudent = String(rec.student || 'alumno').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 32);
+  const fileName = 'firma-' + (rec.date || '') + '-' + String(rec.time || '').replace(/:/g, '') + '-' + safeStudent + '.png';
+  const file = getOrCreateSignaturesFolder_().createFile(Utilities.newBlob(bytes, 'image/png', fileName));
+  return file.getUrl();
+}
+
+function getRecords_() {
+  const sheet = getOrCreateSpreadsheet_().getSheets()[0];
+  const values = sheet.getDataRange().getDisplayValues();
+  if (values.length <= 1) return [];
+  return values.slice(1).filter((r) => r[0] || r[4]).map((r) => ({
+    id: String(r[0] || ''), date: String(r[1] || ''), time: String(r[2] || ''),
+    type: String(r[3] || '').toLowerCase() === 'salida' ? 'salida' : 'entrada',
+    student: String(r[4] || ''), course: String(r[5] || ''), guardian: String(r[6] || ''),
+    dni: String(r[7] || ''), relationship: String(r[8] || ''), signatureUrl: String(r[9] || ''),
+    notes: String(r[10] || ''), isoTimestamp: String(r[11] || ''), synced: true
+  })).reverse();
+}
+
+function addRecord_(rec) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getOrCreateSpreadsheet_().getSheets()[0];
+    const sigUrl = saveSignatureImage_(rec);
+    sheet.appendRow([
+      rec.id, rec.date, rec.time, rec.type === 'salida' ? 'Salida' : 'Entrada',
+      rec.student, rec.course, rec.guardian, rec.dni || '', rec.relationship,
+      sigUrl, rec.notes || '', rec.isoTimestamp
+    ]);
+    updateMonthlyCsvSnapshot_(sheet);
+    return { ok: true, id: rec.id, signatureUrl: sigUrl };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteRecord_(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getOrCreateSpreadsheet_().getSheets()[0];
+    const values = sheet.getDataRange().getValues();
+    for (let i = values.length - 1; i >= 1; i--) {
+      if (String(values[i][0]) === String(id)) { sheet.deleteRow(i + 1); updateMonthlyCsvSnapshot_(sheet); return { ok: true }; }
+    }
+    return { ok: false, error: 'Not found' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateMonthlyCsvSnapshot_(sheet) {
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  const ym = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  const fileName = 'entradas-salidas-' + ym + '.csv';
+  const rows = sheet.getDataRange().getDisplayValues();
+  const csv = '\\uFEFF' + rows.map((row) => row.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+  const existing = folder.getFilesByName(fileName);
+  if (existing.hasNext()) existing.next().setContent(csv);
+  else folder.createFile(fileName, csv, MimeType.CSV);
+}
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || '';
+  if (action === 'ping') return jsonResponse_({ ok: true, folderId: FOLDER_ID, sheet: SHEET_NAME });
+  if (action === 'list') return jsonResponse_({ ok: true, records: getRecords_() });
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index').setTitle('Control de Entradas y Salidas').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  } catch (err) {
+    return jsonResponse_({ ok: true, message: 'Conector activo', records: getRecords_() });
+  }
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents || '{}');
+  if (payload.action === 'add' && payload.record) return jsonResponse_(addRecord_(payload.record));
+  if (payload.action === 'delete' && payload.id) return jsonResponse_(deleteRecord_(payload.id));
+  return jsonResponse_({ ok: false, error: 'Acción no reconocida' });
+}
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function apiListRecords() { return getRecords_(); }
+function apiAddRecord(rec) { return addRecord_(rec); }
+function apiDeleteRecord(id) { return deleteRecord_(id); }`;
+  }
+
+  // ========================================================================
+  // State
+  // ========================================================================
+  const state = {
+    activeTab: 'registro',
+    movementType: 'entrada',
+    group: 'A',
+    relationship: 'Madre',
+    records: [],
+    settings: {
+      schoolName: 'Control Escolar',
+      stages: ['infantil', 'primaria'],
+      lines: 2,
+      driveFolderId: '',
+      scriptUrl: '',
+      pinEnabled: true,
+      privacyMode: true,
+      pin: '1234'
+    },
+    adminUnlocked: false,
+    filters: {
+      search: '',
+      course: '',
+      type: '',
+      range: 'today',
+      dateFrom: '',
+      dateTo: ''
+    },
+    syncing: false,
+    isNativeAppsScript: typeof window.google !== 'undefined' &&
+      window.google.script &&
+      typeof window.google.script.run !== 'undefined'
+  };
+
+  // ========================================================================
+  // DOM References
+  // ========================================================================
+  const $ = (id) => document.getElementById(id);
+
+  const dom = {
+    schoolNameDisplay: $('schoolNameDisplay'),
+    tabBtnRegistro: $('tabBtnRegistro'),
+    tabBtnHistorial: $('tabBtnHistorial'),
+    navHistorialLockIcon: $('navHistorialLockIcon'),
+    todayCountBadge: $('todayCountBadge'),
+    viewRegistro: $('viewRegistro'),
+    viewHistorial: $('viewHistorial'),
+
+    btnLockSession: $('btnLockSession'),
+    driveStatusDot: $('driveStatusDot'),
+    driveStatusLabel: $('driveStatusLabel'),
+    btnOpenDriveSettings: $('btnOpenDriveSettings'),
+    btnToggleTheme: $('btnToggleTheme'),
+    themeIconSun: $('themeIconSun'),
+    themeIconMoon: $('themeIconMoon'),
+
+    liveDate: $('liveDate'),
+    liveTime: $('liveTime'),
+
+    entryForm: $('entryForm'),
+    btnTypeEntrada: $('btnTypeEntrada'),
+    btnTypeSalida: $('btnTypeSalida'),
+    inputStudent: $('inputStudent'),
+    studentSuggestions: $('studentSuggestions'),
+    errorStudent: $('errorStudent'),
+    courseRow: $('courseRow'),
+    selectCourse: $('selectCourse'),
+    groupSegmented: $('groupSegmented'),
+    errorCourse: $('errorCourse'),
+    inputGuardian: $('inputGuardian'),
+    guardianSuggestions: $('guardianSuggestions'),
+    errorGuardian: $('errorGuardian'),
+    inputDni: $('inputDni'),
+    dniHint: $('dniHint'),
+    errorDni: $('errorDni'),
+    relationshipGroup: $('relationshipGroup'),
+    inputNotes: $('inputNotes'),
+    signaturePadWrap: $('signaturePadWrap'),
+    signatureCanvas: $('signatureCanvas'),
+    btnClearSignature: $('btnClearSignature'),
+    errorSignature: $('errorSignature'),
+    btnSubmitRecord: $('btnSubmitRecord'),
+    submitBtnLabel: $('submitBtnLabel'),
+
+    confirmationView: $('confirmationView'),
+    confirmCheckCircle: $('confirmCheckCircle'),
+    confirmTitle: $('confirmTitle'),
+    confirmSubtitle: $('confirmSubtitle'),
+    confirmReceipt: $('confirmReceipt'),
+    btnNewEntry: $('btnNewEntry'),
+    btnGoToHistoryFromConfirm: $('btnGoToHistoryFromConfirm'),
+    autoResetNote: $('autoResetNote'),
+
+    recentTodayCard: $('recentTodayCard'),
+    recentTodayTitle: $('recentTodayTitle'),
+    recentTodayList: $('recentTodayList'),
+    btnSeeAllHistory: $('btnSeeAllHistory'),
+    privacyFooter: $('privacyFooter'),
+
+    demoBanner: $('demoBanner'),
+    btnClearDemo: $('btnClearDemo'),
+    statTotal: $('statTotal'),
+    statEntradas: $('statEntradas'),
+    statSalidas: $('statSalidas'),
+    statAlumnos: $('statAlumnos'),
+
+    filterSearch: $('filterSearch'),
+    btnClearSearch: $('btnClearSearch'),
+    filterCourse: $('filterCourse'),
+    filterType: $('filterType'),
+    filterDateFrom: $('filterDateFrom'),
+    filterDateTo: $('filterDateTo'),
+    btnSyncDriveNow: $('btnSyncDriveNow'),
+    btnSyncLabel: $('btnSyncLabel'),
+    btnExportCsv: $('btnExportCsv'),
+
+    recordsTableBody: $('recordsTableBody'),
+    mobileRecordsList: $('mobileRecordsList'),
+    emptyHistoryState: $('emptyHistoryState'),
+    tableContainer: $('tableContainer'),
+    btnResetFilters: $('btnResetFilters'),
+
+    settingsModal: $('settingsModal'),
+    btnCloseSettings: $('btnCloseSettings'),
+    inputSchoolName: $('inputSchoolName'),
+    btnSaveSchoolName: $('btnSaveSchoolName'),
+    settingsStagesGroup: $('settingsStagesGroup'),
+    settingsLinesGroup: $('settingsLinesGroup'),
+    btnCopySchoolShareLink: $('btnCopySchoolShareLink'),
+    inputDriveFolder: $('inputDriveFolder'),
+    btnSaveDriveFolder: $('btnSaveDriveFolder'),
+    driveFolderOpenLink: $('driveFolderOpenLink'),
+    driveFolderParsedMsg: $('driveFolderParsedMsg'),
+    inputScriptUrl: $('inputScriptUrl'),
+    btnSaveAndTestDrive: $('btnSaveAndTestDrive'),
+    btnSyncPending: $('btnSyncPending'),
+    btnDisconnectDrive: $('btnDisconnectDrive'),
+    driveConnectionMsg: $('driveConnectionMsg'),
+    btnCopyAppsScript: $('btnCopyAppsScript'),
+    appsScriptSnippet: $('appsScriptSnippet'),
+    togglePinEnabled: $('togglePinEnabled'),
+    togglePrivacyMode: $('togglePrivacyMode'),
+    inputNewPin: $('inputNewPin'),
+    inputConfirmPin: $('inputConfirmPin'),
+    btnSavePin: $('btnSavePin'),
+    pinChangeMsg: $('pinChangeMsg'),
+    btnSettingsExportCsv: $('btnSettingsExportCsv'),
+    btnExportJson: $('btnExportJson'),
+    btnResetAllData: $('btnResetAllData'),
+
+    signatureModal: $('signatureModal'),
+    btnCloseSignatureModal: $('btnCloseSignatureModal'),
+    signatureModalImg: $('signatureModalImg'),
+    signatureModalDetails: $('signatureModalDetails'),
+    btnDownloadSignatureImg: $('btnDownloadSignatureImg'),
+
+    pinModal: $('pinModal'),
+    pinModalSubtitle: $('pinModalSubtitle'),
+    pinDots: $('pinDots'),
+    pinErrorText: $('pinErrorText'),
+    pinKeypad: $('pinKeypad'),
+    btnCancelPin: $('btnCancelPin'),
+    btnBackspacePin: $('btnBackspacePin'),
+
+    toast: $('toast')
+  };
+
+  // ========================================================================
+  // Date & Format Helpers
+  // ========================================================================
+  function toLocalISODate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function toLocalTime(date) {
+    return date.toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+  }
+
+  function formatDisplayDate(isoDate) {
+    if (!isoDate) return '';
+    const [y, m, d] = isoDate.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function formatFullSpanishDate(date) {
+    const formatted = date.toLocaleDateString('es-ES', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function generateId() {
+    if (window.crypto && crypto.randomUUID) {
+      return crypto.randomUUID().slice(0, 12);
+    }
+    return 'reg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    dom.toast.textContent = message;
+    dom.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      dom.toast.classList.remove('is-visible');
+    }, 2800);
+  }
+
+  // ========================================================================
+  // Persistence & Demo Seed
+  // ========================================================================
+  function loadState() {
+    try {
+      const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
+      if (savedSettings) {
+        state.settings = { ...state.settings, ...savedSettings };
+      }
+      const savedRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || 'null');
+      if (Array.isArray(savedRecords)) {
+        state.records = savedRecords;
+      } else if (!localStorage.getItem(STORAGE_KEYS.DEMO_DISMISSED)) {
+        state.records = createDemoRecords();
+        saveRecords();
+        localStorage.setItem(STORAGE_KEYS.DEMO_DISMISSED, '1');
+      }
+    } catch (err) {
+      console.warn('Error cargando almacenamiento local:', err);
+      state.records = [];
+    }
+
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      applyTheme(savedTheme);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      applyTheme('dark');
+    } else {
+      applyTheme('light');
+    }
+  }
+
+  function createDemoRecords() {
+    const now = new Date();
+    const today = toLocalISODate(now);
+    const yesterdayDate = new Date(now.getTime() - 86400000);
+    const yesterday = toLocalISODate(yesterdayDate);
+
+    return [
+      {
+        id: 'demo-1',
+        date: today,
+        time: '09:14:22',
+        type: 'entrada',
+        student: 'Lucía Martínez Gómez',
+        course: '3.º Primaria A',
+        guardian: 'Carmen Gómez Ruiz',
+        dni: '47281934Y',
+        relationship: 'Madre',
+        notes: 'Cita pediatra a primera hora',
+        isoTimestamp: `${today}T09:14:22`,
+        synced: false,
+        demo: true
+      },
+      {
+        id: 'demo-2',
+        date: today,
+        time: '11:05:48',
+        type: 'salida',
+        student: 'Mateo Fernández López',
+        course: '5.º Primaria B',
+        guardian: 'Javier Fernández Díaz',
+        dni: '51904218A',
+        relationship: 'Padre',
+        notes: 'Consulta odontología',
+        isoTimestamp: `${today}T11:05:48`,
+        synced: false,
+        demo: true
+      },
+      {
+        id: 'demo-3',
+        date: today,
+        time: '12:32:10',
+        type: 'entrada',
+        student: 'Sofía Navarro Torres',
+        course: 'Infantil 5 años A',
+        guardian: 'Elena Torres Morales',
+        dni: '23819450Y',
+        relationship: 'Abuelo/a',
+        notes: '',
+        isoTimestamp: `${today}T12:32:10`,
+        synced: false,
+        demo: true
+      },
+      {
+        id: 'demo-4',
+        date: yesterday,
+        time: '13:18:05',
+        type: 'salida',
+        student: 'Hugo Sánchez Vidal',
+        course: '6.º Primaria B',
+        guardian: 'Laura Vidal Pérez',
+        dni: '71452890D',
+        relationship: 'Madre',
+        notes: 'Salida autorizada',
+        isoTimestamp: `${yesterday}T13:18:05`,
+        synced: false,
+        demo: true
+      }
+    ];
+  }
+
+  function saveRecords() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(state.records));
+    } catch (err) {
+      console.warn('No se pudo guardar en localStorage:', err);
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+    } catch (err) {
+      console.warn('No se pudo guardar configuración:', err);
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    const isDark = theme === 'dark';
+    dom.themeIconSun.style.display = isDark ? 'block' : 'none';
+    dom.themeIconMoon.style.display = isDark ? 'none' : 'block';
+    dom.themeIconSun.toggleAttribute('hidden', !isDark);
+    dom.themeIconMoon.toggleAttribute('hidden', isDark);
+    if (typeof redrawSignatureStrokes === 'function') {
+      redrawSignatureStrokes();
+    }
+  }
+
+  // ========================================================================
+  // Google Drive Sync Service (Apps Script Native or Webhook URL)
+  // ========================================================================
+  function isDriveConnected() {
+    return state.isNativeAppsScript || Boolean(state.settings.scriptUrl.trim());
+  }
+
+  function updateDriveStatusUI() {
+    const connected = isDriveConnected();
+    const pendingCount = state.records.filter((r) => !r.synced && !r.demo).length;
+
+    dom.driveStatusDot.classList.toggle('is-connected', connected && !state.syncing);
+    dom.driveStatusDot.classList.toggle('is-syncing', state.syncing);
+
+    if (state.syncing) {
+      dom.driveStatusLabel.textContent = 'Sincronizando…';
+    } else if (connected) {
+      dom.driveStatusLabel.textContent = pendingCount > 0
+        ? `Drive (${pendingCount} pend.)`
+        : 'Drive conectado';
+    } else {
+      dom.driveStatusLabel.textContent = 'Guardado local';
+    }
+
+    dom.btnSyncLabel.textContent = connected ? 'Sincronizar Drive' : 'Conectar Drive';
+    dom.btnDisconnectDrive.hidden = !state.settings.scriptUrl.trim() || state.isNativeAppsScript;
+    dom.btnSyncPending.hidden = !connected || pendingCount === 0;
+    if (pendingCount > 0) {
+      dom.btnSyncPending.textContent = `Sincronizar pendientes (${pendingCount})`;
+    }
+  }
+
+  async function pushRecordToDrive(record) {
+    if (!isDriveConnected()) return false;
+    state.syncing = true;
+    updateDriveStatusUI();
+
+    try {
+      if (state.isNativeAppsScript) {
+        await new Promise((resolve, reject) => {
+          window.google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .apiAddRecord(record);
+        });
+      } else {
+        const res = await fetch(state.settings.scriptUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'add', record })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      }
+      record.synced = true;
+      saveRecords();
+      return true;
+    } catch (err) {
+      console.warn('Error al sincronizar con Drive:', err);
+      return false;
+    } finally {
+      state.syncing = false;
+      updateDriveStatusUI();
+      renderAll();
+    }
+  }
+
+  async function deleteRecordFromDrive(id) {
+    if (!isDriveConnected()) return;
+    try {
+      if (state.isNativeAppsScript) {
+        await new Promise((resolve, reject) => {
+          window.google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .apiDeleteRecord(id);
+        });
+      } else {
+        await fetch(state.settings.scriptUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+      }
+    } catch (err) {
+      console.warn('No se pudo eliminar en Drive:', err);
+    }
+  }
+
+  async function syncWithDrive(showFeedback = true) {
+    if (!isDriveConnected()) {
+      openSettingsModal();
+      return;
+    }
+
+    state.syncing = true;
+    updateDriveStatusUI();
+
+    try {
+      // 1. Subir registros pendientes no-demo
+      const pending = state.records.filter((r) => !r.synced && !r.demo);
+      for (const rec of pending) {
+        if (state.isNativeAppsScript) {
+          await new Promise((resolve, reject) => {
+            window.google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .apiAddRecord(rec);
+          });
+        } else {
+          const res = await fetch(state.settings.scriptUrl.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'add', record: rec })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+        rec.synced = true;
+      }
+
+      // 2. Descargar historial compartido desde Drive
+      let remoteRecords = [];
+      if (state.isNativeAppsScript) {
+        remoteRecords = await new Promise((resolve, reject) => {
+          window.google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .apiListRecords();
+        });
+      } else {
+        const url = new URL(state.settings.scriptUrl.trim());
+        url.searchParams.set('action', 'list');
+        const res = await fetch(url.toString());
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data.records)) {
+          remoteRecords = data.records;
+        }
+      }
+
+      // Combinar por ID sin duplicar
+      const map = new Map();
+      remoteRecords.forEach((r) => map.set(r.id, { ...r, synced: true }));
+      state.records.forEach((r) => {
+        if (!map.has(r.id) && !r.demo) {
+          map.set(r.id, r);
+        }
+      });
+
+      state.records = Array.from(map.values()).sort((a, b) =>
+        String(b.isoTimestamp || '').localeCompare(String(a.isoTimestamp || ''))
+      );
+      saveRecords();
+
+      if (showFeedback) {
+        showToast('Sincronizado con Google Drive (App/)');
+      }
+    } catch (err) {
+      console.warn('Error en sincronización:', err);
+      if (showFeedback) {
+        showToast('No se pudo conectar con Drive. Revisa la URL en Ajustes.');
+      }
+    } finally {
+      state.syncing = false;
+      updateDriveStatusUI();
+      renderAll();
+    }
+  }
+
+  // ========================================================================
+  // Live Clock
+  // ========================================================================
+  function updateClock() {
+    const now = new Date();
+    dom.liveDate.textContent = formatFullSpanishDate(now);
+    dom.liveTime.textContent = toLocalTime(now);
+  }
+
+  // ========================================================================
+  // Autocomplete Helpers (Returning Students & Guardians)
+  // ========================================================================
+  function getUniqueStudents() {
+    const map = new Map();
+    for (const r of state.records) {
+      const key = r.student.trim().toLowerCase();
+      if (key && !map.has(key)) {
+        map.set(key, { student: r.student, course: r.course });
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  function getSuggestedGuardians(studentName) {
+    const map = new Map();
+    const target = studentName.trim().toLowerCase();
+    // Prioritize guardians associated with the typed student
+    const sorted = [...state.records].sort((a, b) => {
+      const aMatch = target && a.student.trim().toLowerCase() === target ? 1 : 0;
+      const bMatch = target && b.student.trim().toLowerCase() === target ? 1 : 0;
+      return bMatch - aMatch;
+    });
+    for (const r of sorted) {
+      const key = r.guardian.trim().toLowerCase();
+      if (key && !map.has(key)) {
+        map.set(key, {
+          guardian: r.guardian,
+          dni: r.dni || '',
+          relationship: r.relationship
+        });
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  // ========================================================================
+  // DNI / NIE Validation (España)
+  // ========================================================================
+  const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+
+  function normalizeDni(raw) {
+    return String(raw || '').toUpperCase().replace(/[\s-]+/g, '').trim();
+  }
+
+  function evaluateDni(raw) {
+    const val = normalizeDni(raw);
+    if (!val) return { status: 'empty', normalized: '' };
+
+    const dniMatch = val.match(/^(\d{8})([A-Z])$/);
+    if (dniMatch) {
+      const expected = DNI_LETTERS[parseInt(dniMatch[1], 10) % 23];
+      return {
+        status: dniMatch[2] === expected ? 'valid' : 'bad-letter',
+        normalized: val,
+        expected
+      };
+    }
+
+    const nieMatch = val.match(/^([XYZ])(\d{7})([A-Z])$/);
+    if (nieMatch) {
+      const prefixMap = { X: '0', Y: '1', Z: '2' };
+      const num = parseInt(prefixMap[nieMatch[1]] + nieMatch[2], 10);
+      const expected = DNI_LETTERS[num % 23];
+      return {
+        status: nieMatch[3] === expected ? 'valid' : 'bad-letter',
+        normalized: val,
+        expected
+      };
+    }
+
+    // Otros documentos oficiales (ej. Pasaporte extranjero)
+    if (val.length >= 6 && /^[A-Z0-9]+$/.test(val)) {
+      return { status: 'other', normalized: val };
+    }
+    return { status: 'incomplete', normalized: val };
+  }
+
+  function updateDniHintUI() {
+    const res = evaluateDni(dom.inputDni.value);
+    dom.dniHint.classList.remove('is-valid', 'is-warn');
+    if (res.status === 'valid') {
+      dom.dniHint.textContent = 'Válido';
+      dom.dniHint.classList.add('is-valid');
+    } else if (res.status === 'bad-letter') {
+      dom.dniHint.textContent = 'Revisa la letra';
+      dom.dniHint.classList.add('is-warn');
+    } else {
+      dom.dniHint.textContent = '';
+    }
+  }
+
+  // ========================================================================
+  // Touch Signature Pad (Pointer Events · Retina HiDPI · Tablet Ready)
+  // ========================================================================
+  const signatureState = {
+    strokes: [], // Array of strokes; each stroke is [{ x: 0..1, y: 0..1 }]
+    currentStroke: null,
+    drawing: false,
+    activePointerId: null,
+    ctx: null,
+    cssWidth: 1,
+    cssHeight: 1
+  };
+
+  function getSignatureInkColor() {
+    return document.documentElement.getAttribute('data-theme') === 'dark'
+      ? '#f5f5f7'
+      : '#1d1d1f';
+  }
+
+  function drawStrokeOnCtx(ctx, stroke, width, height, inkColor, baseLineWidth) {
+    if (!stroke || stroke.length === 0) return;
+    ctx.strokeStyle = inkColor;
+    ctx.fillStyle = inkColor;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = baseLineWidth;
+
+    if (stroke.length === 1) {
+      const p = stroke[0];
+      ctx.beginPath();
+      ctx.arc(p.x * width, p.y * height, baseLineWidth * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(stroke[0].x * width, stroke[0].y * height);
+    for (let i = 1; i < stroke.length - 1; i++) {
+      const currX = stroke[i].x * width;
+      const currY = stroke[i].y * height;
+      const nextX = stroke[i + 1].x * width;
+      const nextY = stroke[i + 1].y * height;
+      const midX = (currX + nextX) / 2;
+      const midY = (currY + nextY) / 2;
+      ctx.quadraticCurveTo(currX, currY, midX, midY);
+    }
+    const last = stroke[stroke.length - 1];
+    ctx.lineTo(last.x * width, last.y * height);
+    ctx.stroke();
+  }
+
+  function redrawSignatureStrokes() {
+    const ctx = signatureState.ctx;
+    if (!ctx) return;
+    const { cssWidth, cssHeight } = signatureState;
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
+    const ink = getSignatureInkColor();
+    for (const stroke of signatureState.strokes) {
+      drawStrokeOnCtx(ctx, stroke, cssWidth, cssHeight, ink, 2.5);
+    }
+  }
+
+  function resizeSignatureCanvas() {
+    const canvas = dom.signatureCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    signatureState.cssWidth = rect.width;
+    signatureState.cssHeight = rect.height;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    signatureState.ctx = ctx;
+    redrawSignatureStrokes();
+  }
+
+  function hasSignature() {
+    return signatureState.strokes.length > 0;
+  }
+
+  function updateSignatureUI() {
+    const signed = hasSignature();
+    dom.signaturePadWrap.classList.toggle('has-signature', signed);
+    dom.btnClearSignature.hidden = !signed;
+    if (signed) {
+      dom.signaturePadWrap.classList.remove('is-invalid');
+      dom.errorSignature.hidden = true;
+    }
+  }
+
+  function clearSignature() {
+    signatureState.strokes = [];
+    signatureState.currentStroke = null;
+    signatureState.drawing = false;
+    redrawSignatureStrokes();
+    updateSignatureUI();
+  }
+
+  function exportSignatureDataUrl() {
+    if (!hasSignature()) return '';
+    const exportW = 600;
+    const exportH = 220;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = exportW;
+    offscreen.height = exportH;
+    const ctx = offscreen.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, exportW, exportH);
+    for (const stroke of signatureState.strokes) {
+      drawStrokeOnCtx(ctx, stroke, exportW, exportH, '#1d1d1f', 3.0);
+    }
+    return offscreen.toDataURL('image/png');
+  }
+
+  function initSignaturePad() {
+    const canvas = dom.signatureCanvas;
+    if (!canvas) return;
+
+    resizeSignatureCanvas();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => resizeSignatureCanvas());
+      ro.observe(dom.signaturePadWrap);
+    }
+    window.addEventListener('resize', resizeSignatureCanvas);
+
+    const getNormalizedPoint = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      return { x, y };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      if (signatureState.cssWidth < 10) resizeSignatureCanvas();
+      canvas.setPointerCapture(e.pointerId);
+      signatureState.drawing = true;
+      signatureState.activePointerId = e.pointerId;
+      signatureState.currentStroke = [getNormalizedPoint(e)];
+      signatureState.strokes.push(signatureState.currentStroke);
+      dom.signaturePadWrap.classList.add('is-drawing');
+      updateSignatureUI();
+      redrawSignatureStrokes();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!signatureState.drawing || e.pointerId !== signatureState.activePointerId) return;
+      e.preventDefault();
+      const pt = getNormalizedPoint(e);
+      const last = signatureState.currentStroke[signatureState.currentStroke.length - 1];
+      const dx = (pt.x - last.x) * signatureState.cssWidth;
+      const dy = (pt.y - last.y) * signatureState.cssHeight;
+      if (dx * dx + dy * dy < 1.5) return;
+      signatureState.currentStroke.push(pt);
+      redrawSignatureStrokes();
+    });
+
+    const endStroke = (e) => {
+      if (!signatureState.drawing || e.pointerId !== signatureState.activePointerId) return;
+      signatureState.drawing = false;
+      signatureState.activePointerId = null;
+      signatureState.currentStroke = null;
+      dom.signaturePadWrap.classList.remove('is-drawing');
+    };
+
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+    dom.btnClearSignature.addEventListener('click', clearSignature);
+  }
+
+  function parseCourseAndGroup(fullCourse) {
+    const trimmed = (fullCourse || '').trim();
+    const match = trimmed.match(/^(.*)\s+([A-D])$/);
+    if (match) {
+      return { course: match[1], group: match[2] };
+    }
+    return { course: trimmed, group: 'A' };
+  }
+
+  function renderStudentSuggestions() {
+    if (isPrivacyActive()) {
+      dom.studentSuggestions.hidden = true;
+      return;
+    }
+    const query = dom.inputStudent.value.trim().toLowerCase();
+    if (query.length < 2) {
+      dom.studentSuggestions.hidden = true;
+      return;
+    }
+    const matches = getUniqueStudents()
+      .filter((item) => item.student.toLowerCase().includes(query))
+      .slice(0, 5);
+
+    if (matches.length === 0) {
+      dom.studentSuggestions.hidden = true;
+      return;
+    }
+
+    dom.studentSuggestions.innerHTML = matches
+      .map(
+        (m, idx) => `
+        <button type="button" class="autocomplete-item" data-idx="${idx}">
+          <span>${escapeHtml(m.student)}</span>
+          <span class="autocomplete-sub">${escapeHtml(m.course)}</span>
+        </button>`
+      )
+      .join('');
+    dom.studentSuggestions.hidden = false;
+
+    dom.studentSuggestions.querySelectorAll('.autocomplete-item').forEach((btn, idx) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const chosen = matches[idx];
+        dom.inputStudent.value = chosen.student;
+        const parsed = parseCourseAndGroup(chosen.course);
+        const courseExists = Array.from(dom.selectCourse.options).some(
+          (opt) => opt.value === parsed.course
+        );
+        if (courseExists) {
+          dom.selectCourse.value = parsed.course;
+          selectGroup(parsed.group);
+        }
+        dom.studentSuggestions.hidden = true;
+        dom.inputStudent.classList.remove('is-invalid');
+        dom.errorStudent.hidden = true;
+        dom.selectCourse.classList.remove('is-invalid');
+        dom.errorCourse.hidden = true;
+        dom.inputGuardian.focus();
+      });
+    });
+  }
+
+  function renderGuardianSuggestions() {
+    if (isPrivacyActive()) {
+      dom.guardianSuggestions.hidden = true;
+      return;
+    }
+    const query = dom.inputGuardian.value.trim().toLowerCase();
+    if (query.length < 2) {
+      dom.guardianSuggestions.hidden = true;
+      return;
+    }
+    const matches = getSuggestedGuardians(dom.inputStudent.value)
+      .filter((item) => item.guardian.toLowerCase().includes(query))
+      .slice(0, 5);
+
+    if (matches.length === 0) {
+      dom.guardianSuggestions.hidden = true;
+      return;
+    }
+
+    dom.guardianSuggestions.innerHTML = matches
+      .map(
+        (m, idx) => `
+        <button type="button" class="autocomplete-item" data-idx="${idx}">
+          <span>${escapeHtml(m.guardian)}</span>
+          <span class="autocomplete-sub">${escapeHtml(m.dni ? `${m.dni} · ${m.relationship}` : m.relationship)}</span>
+        </button>`
+      )
+      .join('');
+    dom.guardianSuggestions.hidden = false;
+
+    dom.guardianSuggestions.querySelectorAll('.autocomplete-item').forEach((btn, idx) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const chosen = matches[idx];
+        dom.inputGuardian.value = chosen.guardian;
+        if (chosen.dni) {
+          dom.inputDni.value = chosen.dni;
+          dom.inputDni.classList.remove('is-invalid');
+          dom.errorDni.hidden = true;
+          updateDniHintUI();
+        }
+        selectRelationship(chosen.relationship);
+        dom.guardianSuggestions.hidden = true;
+        dom.inputGuardian.classList.remove('is-invalid');
+        dom.errorGuardian.hidden = true;
+      });
+    });
+  }
+
+  // ========================================================================
+  // Movement Type & Relationship Controls
+  // ========================================================================
+  function setMovementType(type) {
+    state.movementType = type;
+    const isEntrada = type === 'entrada';
+
+    dom.btnTypeEntrada.classList.toggle('is-selected', isEntrada);
+    dom.btnTypeEntrada.setAttribute('aria-pressed', String(isEntrada));
+    dom.btnTypeSalida.classList.toggle('is-selected', !isEntrada);
+    dom.btnTypeSalida.setAttribute('aria-pressed', String(!isEntrada));
+
+    dom.btnSubmitRecord.classList.toggle('is-entrada', isEntrada);
+    dom.btnSubmitRecord.classList.toggle('is-salida', !isEntrada);
+    dom.submitBtnLabel.textContent = isEntrada ? 'Registrar Entrada' : 'Registrar Salida';
+  }
+
+  const ALL_GROUPS = ['A', 'B', 'C', 'D'];
+
+  function getActiveGroups() {
+    const count = Math.max(1, Math.min(4, Number(state.settings.lines) || 2));
+    return count === 1 ? [] : ALL_GROUPS.slice(0, count);
+  }
+
+  function renderCourseAndGroupControls() {
+    const enabledStages = Array.isArray(state.settings.stages) && state.settings.stages.length > 0
+      ? state.settings.stages
+      : ['infantil', 'primaria'];
+    const prevCourse = dom.selectCourse.value;
+
+    const optgroupsHtml = ['infantil', 'primaria', 'eso', 'bachillerato']
+      .filter((key) => enabledStages.includes(key))
+      .map((key) => {
+        const cfg = STAGE_COURSES[key];
+        const opts = cfg.courses
+          .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+          .join('');
+        return `<optgroup label="${escapeHtml(cfg.label)}">${opts}</optgroup>`;
+      })
+      .join('');
+
+    dom.selectCourse.innerHTML = `<option value="">Curso…</option>${optgroupsHtml}`;
+    if (Array.from(dom.selectCourse.options).some((o) => o.value === prevCourse)) {
+      dom.selectCourse.value = prevCourse;
+    }
+
+    const groups = getActiveGroups();
+    if (groups.length === 0) {
+      dom.courseRow.classList.add('is-single-line');
+      dom.groupSegmented.hidden = true;
+      state.group = '';
+    } else {
+      dom.courseRow.classList.remove('is-single-line');
+      dom.groupSegmented.hidden = false;
+      if (!groups.includes(state.group)) state.group = groups[0];
+      dom.groupSegmented.innerHTML = groups
+        .map(
+          (g) => `<button type="button" class="group-seg-btn${g === state.group ? ' is-selected' : ''}" data-group="${g}" aria-pressed="${g === state.group}">${g}</button>`
+        )
+        .join('');
+      dom.groupSegmented.querySelectorAll('.group-seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectGroup(btn.dataset.group));
+      });
+    }
+  }
+
+  function selectGroup(value) {
+    const groups = getActiveGroups();
+    if (groups.length === 0) {
+      state.group = '';
+      return;
+    }
+    state.group = groups.includes(value) ? value : groups[0];
+    dom.groupSegmented.querySelectorAll('.group-seg-btn').forEach((btn) => {
+      const active = btn.dataset.group === state.group;
+      btn.classList.toggle('is-selected', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function selectRelationship(value) {
+    state.relationship = value;
+    dom.relationshipGroup.querySelectorAll('.choice-pill').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.value === value);
+    });
+  }
+
+  // ========================================================================
+  // Submit New Record
+  // ========================================================================
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+
+    const student = dom.inputStudent.value.trim();
+    const courseBase = dom.selectCourse.value.trim();
+    const group = getActiveGroups().length > 0 ? state.group : '';
+    const guardian = dom.inputGuardian.value.trim();
+    const dniEval = evaluateDni(dom.inputDni.value);
+    const notes = dom.inputNotes.value.trim();
+
+    let valid = true;
+
+    if (!student) {
+      dom.inputStudent.classList.add('is-invalid');
+      dom.errorStudent.hidden = false;
+      valid = false;
+    } else {
+      dom.inputStudent.classList.remove('is-invalid');
+      dom.errorStudent.hidden = true;
+    }
+
+    if (!courseBase) {
+      dom.selectCourse.classList.add('is-invalid');
+      dom.errorCourse.hidden = false;
+      valid = false;
+    } else {
+      dom.selectCourse.classList.remove('is-invalid');
+      dom.errorCourse.hidden = true;
+    }
+
+    if (!guardian) {
+      dom.inputGuardian.classList.add('is-invalid');
+      dom.errorGuardian.hidden = false;
+      valid = false;
+    } else {
+      dom.inputGuardian.classList.remove('is-invalid');
+      dom.errorGuardian.hidden = true;
+    }
+
+    if (dniEval.status === 'empty' || dniEval.status === 'incomplete') {
+      dom.inputDni.classList.add('is-invalid');
+      dom.errorDni.textContent = 'Introduce un DNI / NIE válido (ej. 12345678A).';
+      dom.errorDni.hidden = false;
+      valid = false;
+    } else if (dniEval.status === 'bad-letter') {
+      dom.inputDni.classList.add('is-invalid');
+      dom.errorDni.textContent = 'La letra del DNI / NIE no coincide. Revísala por favor.';
+      dom.errorDni.hidden = false;
+      valid = false;
+    } else {
+      dom.inputDni.classList.remove('is-invalid');
+      dom.errorDni.hidden = true;
+    }
+
+    if (!hasSignature()) {
+      dom.signaturePadWrap.classList.add('is-invalid');
+      dom.errorSignature.hidden = false;
+      valid = false;
+    } else {
+      dom.signaturePadWrap.classList.remove('is-invalid');
+      dom.errorSignature.hidden = true;
+    }
+
+    if (!valid) {
+      const firstInvalid = dom.entryForm.querySelector('.is-invalid');
+      if (firstInvalid && typeof firstInvalid.focus === 'function') firstInvalid.focus();
+      return;
+    }
+
+    const now = new Date();
+    const courseFull = group ? `${courseBase} ${group}` : courseBase;
+    const signatureDataUrl = exportSignatureDataUrl();
+
+    const record = {
+      id: generateId(),
+      date: toLocalISODate(now),
+      time: toLocalTime(now),
+      type: state.movementType,
+      student,
+      course: courseFull,
+      guardian,
+      dni: dniEval.normalized,
+      relationship: state.relationship,
+      signatureDataUrl,
+      notes,
+      isoTimestamp: now.toISOString(),
+      synced: false
+    };
+
+    state.records.unshift(record);
+    saveRecords();
+    showConfirmation(record);
+    renderAll();
+
+    // Sincronizar en segundo plano si Google Drive está configurado
+    if (isDriveConnected()) {
+      const ok = await pushRecordToDrive(record);
+      const syncEl = document.getElementById('receiptSyncStatus');
+      if (syncEl) {
+        syncEl.textContent = ok
+          ? 'Guardado en Google Drive (App/)'
+          : 'Guardado en local (pendiente de Drive)';
+      }
+    }
+  }
+
+  function showConfirmation(record) {
+    const isEntrada = record.type === 'entrada';
+    dom.entryForm.hidden = true;
+    dom.confirmationView.hidden = false;
+
+    dom.confirmCheckCircle.classList.toggle('is-entrada', isEntrada);
+    dom.confirmCheckCircle.classList.toggle('is-salida', !isEntrada);
+    dom.confirmTitle.textContent = isEntrada ? 'Entrada registrada' : 'Salida registrada';
+    dom.confirmSubtitle.textContent = `${formatDisplayDate(record.date)} a las ${record.time}`;
+
+    const syncText = isDriveConnected()
+      ? 'Sincronizando con Google Drive…'
+      : 'Guardado en el dispositivo';
+
+    const rows = [
+      ['Alumno/a', record.student],
+      ['Curso', record.course],
+      ['Familiar', `${record.guardian} (${record.relationship})`],
+      ['DNI / NIE', record.dni || '—'],
+      ['Movimiento', isEntrada ? 'Entrada al centro' : 'Salida del centro'],
+      ['Fecha y hora', `${formatDisplayDate(record.date)} · ${record.time}`],
+      ...(record.notes ? [['Observaciones', record.notes]] : []),
+      ['Almacenamiento', `<span id="receiptSyncStatus">${syncText}</span>`]
+    ];
+
+    const sigHtml = record.signatureDataUrl
+      ? `<div class="receipt-signature-box"><img src="${record.signatureDataUrl}" alt="Firma registrada" /></div>`
+      : '';
+
+    dom.confirmReceipt.innerHTML = rows
+      .map(
+        ([k, v]) => `
+        <div class="receipt-row">
+          <span class="receipt-key">${escapeHtml(k)}</span>
+          <span class="receipt-val">${k === 'Almacenamiento' ? v : escapeHtml(v)}</span>
+        </div>`
+      )
+      .join('') + sigHtml;
+
+    startReceiptAutoReset();
+  }
+
+  let autoResetInterval = null;
+  function clearReceiptAutoReset() {
+    if (autoResetInterval) {
+      clearInterval(autoResetInterval);
+      autoResetInterval = null;
+    }
+    dom.autoResetNote.hidden = true;
+    dom.autoResetNote.textContent = '';
+  }
+
+  function startReceiptAutoReset() {
+    clearReceiptAutoReset();
+    if (!isLocked()) return;
+    let remaining = 8;
+    dom.autoResetNote.hidden = false;
+    dom.autoResetNote.textContent = `Volviendo al formulario en ${remaining} s…`;
+    autoResetInterval = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearReceiptAutoReset();
+        if (!dom.confirmationView.hidden) {
+          resetFormForNewEntry();
+        }
+      } else {
+        dom.autoResetNote.textContent = `Volviendo al formulario en ${remaining} s…`;
+      }
+    }, 1000);
+  }
+
+  function resetFormForNewEntry() {
+    clearReceiptAutoReset();
+    dom.entryForm.reset();
+    dom.dniHint.textContent = '';
+    dom.dniHint.classList.remove('is-valid', 'is-warn');
+    selectGroup('A');
+    selectRelationship('Madre');
+    clearSignature();
+    dom.confirmationView.hidden = true;
+    dom.entryForm.hidden = false;
+    setTimeout(resizeSignatureCanvas, 30);
+    dom.inputStudent.focus();
+  }
+
+  // ========================================================================
+  // Filtering & History Rendering
+  // ========================================================================
+  function applyDatePreset(range) {
+    state.filters.range = range;
+    const now = new Date();
+    const today = toLocalISODate(now);
+
+    if (range === 'today') {
+      state.filters.dateFrom = today;
+      state.filters.dateTo = today;
+    } else if (range === 'yesterday') {
+      const y = toLocalISODate(new Date(now.getTime() - 86400000));
+      state.filters.dateFrom = y;
+      state.filters.dateTo = y;
+    } else if (range === 'week') {
+      const w = toLocalISODate(new Date(now.getTime() - 6 * 86400000));
+      state.filters.dateFrom = w;
+      state.filters.dateTo = today;
+    } else if (range === 'month') {
+      const firstOfMonth = toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+      state.filters.dateFrom = firstOfMonth;
+      state.filters.dateTo = today;
+    } else {
+      state.filters.dateFrom = '';
+      state.filters.dateTo = '';
+    }
+
+    dom.filterDateFrom.value = state.filters.dateFrom;
+    dom.filterDateTo.value = state.filters.dateTo;
+
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.classList.toggle('is-active', chip.dataset.range === range);
+    });
+
+    renderHistory();
+  }
+
+  function getFilteredRecords() {
+    const q = state.filters.search.trim().toLowerCase();
+    const { course, type, dateFrom, dateTo } = state.filters;
+
+    return state.records.filter((r) => {
+      if (type && r.type !== type) return false;
+      if (course && r.course !== course) return false;
+      if (dateFrom && r.date < dateFrom) return false;
+      if (dateTo && r.date > dateTo) return false;
+      if (q) {
+        const haystack = `${r.student} ${r.course} ${r.guardian} ${r.dni || ''} ${r.relationship} ${r.notes || ''}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCourseFilterOptions() {
+    const courses = Array.from(new Set(state.records.map((r) => r.course).filter(Boolean))).sort();
+    const current = state.filters.course;
+    dom.filterCourse.innerHTML =
+      '<option value="">Todos los cursos</option>' +
+      courses.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    dom.filterCourse.value = courses.includes(current) ? current : '';
+  }
+
+  function renderRecentToday() {
+    const today = toLocalISODate(new Date());
+    const todayRecords = state.records.filter((r) => r.date === today);
+    dom.todayCountBadge.textContent = String(todayRecords.length);
+
+    if (todayRecords.length === 0) {
+      dom.recentTodayTitle.textContent = 'Hoy todavía no hay movimientos';
+      dom.recentTodayList.innerHTML =
+        '<div style="font-size: 13.5px; color: var(--text-tertiary); padding: 6px 0;">Los registros que realices aparecerán aquí al instante.</div>';
+      return;
+    }
+
+    dom.recentTodayTitle.textContent = `Últimos movimientos de hoy (${todayRecords.length})`;
+    const slice = todayRecords.slice(0, 4);
+
+    dom.recentTodayList.innerHTML = slice
+      .map((r) => {
+        const isEntrada = r.type === 'entrada';
+        const dniPart = r.dni ? ` · ${r.dni}` : '';
+        return `
+        <div class="recent-item">
+          <div class="recent-left">
+            <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
+              ${isEntrada ? 'Entrada' : 'Salida'}
+            </span>
+            <div class="recent-main">
+              <div class="recent-student">${escapeHtml(r.student)}</div>
+              <div class="recent-detail">${escapeHtml(r.guardian)} (${escapeHtml(r.relationship)})${escapeHtml(dniPart)}</div>
+            </div>
+          </div>
+          <div class="recent-right">
+            <div class="recent-time">${escapeHtml(r.time.slice(0, 5))}</div>
+            <div class="recent-course">${escapeHtml(r.course)}</div>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function openSignatureModal(record) {
+    if (!record || !record.signatureDataUrl) return;
+    const isEntrada = record.type === 'entrada';
+    dom.signatureModalImg.src = record.signatureDataUrl;
+    dom.btnDownloadSignatureImg.href = record.signatureDataUrl;
+    const safeName = record.student.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+    dom.btnDownloadSignatureImg.download = `firma-${record.date}-${safeName || 'registro'}.png`;
+
+    const details = [
+      ['Alumno/a', `${record.student} (${record.course})`],
+      ['Familiar', `${record.guardian} · ${record.relationship}`],
+      ['DNI / NIE', record.dni || '—'],
+      ['Movimiento', `${isEntrada ? 'Entrada' : 'Salida'} · ${formatDisplayDate(record.date)} ${record.time}`]
+    ];
+    dom.signatureModalDetails.innerHTML = details
+      .map(
+        ([k, v]) => `
+        <div class="receipt-row">
+          <span class="receipt-key">${escapeHtml(k)}</span>
+          <span class="receipt-val">${escapeHtml(v)}</span>
+        </div>`
+      )
+      .join('');
+    dom.signatureModal.hidden = false;
+  }
+
+  function closeSignatureModal() {
+    dom.signatureModal.hidden = true;
+  }
+
+  function renderHistory() {
+    const hasDemo = state.records.some((r) => r.demo);
+    dom.demoBanner.hidden = !hasDemo;
+
+    const filtered = getFilteredRecords();
+    const entradas = filtered.filter((r) => r.type === 'entrada').length;
+    const salidas = filtered.filter((r) => r.type === 'salida').length;
+    const uniqueStudents = new Set(filtered.map((r) => r.student.trim().toLowerCase())).size;
+
+    dom.statTotal.textContent = String(filtered.length);
+    dom.statEntradas.textContent = String(entradas);
+    dom.statSalidas.textContent = String(salidas);
+    dom.statAlumnos.textContent = String(uniqueStudents);
+
+    if (filtered.length === 0) {
+      dom.recordsTableBody.innerHTML = '';
+      dom.mobileRecordsList.innerHTML = '';
+      dom.emptyHistoryState.hidden = false;
+      dom.tableContainer.style.display = 'none';
+      return;
+    }
+
+    dom.emptyHistoryState.hidden = true;
+    dom.tableContainer.style.display = '';
+
+    // Desktop table rows
+    dom.recordsTableBody.innerHTML = filtered
+      .map((r) => {
+        const isEntrada = r.type === 'entrada';
+        const syncHtml = r.synced
+          ? `<span class="sync-icon is-synced" title="Sincronizado en Google Drive">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              Drive
+            </span>`
+          : `<span class="sync-icon" title="Guardado en este dispositivo">Local</span>`;
+
+        let sigCellHtml = '<span style="color: var(--text-tertiary); font-size: 12.5px;">—</span>';
+        if (r.signatureDataUrl) {
+          sigCellHtml = `
+            <button type="button" class="sig-thumb-btn" data-view-sig="${escapeHtml(r.id)}" title="Ver firma en tamaño completo">
+              <img class="sig-mini-preview" src="${r.signatureDataUrl}" alt="Firma" />
+              <span>Ver</span>
+            </button>`;
+        } else if (r.signatureUrl) {
+          sigCellHtml = `<a class="drive-folder-link" href="${escapeHtml(r.signatureUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12.5px;">Drive ↗</a>`;
+        }
+
+        return `
+        <tr>
+          <td class="cell-datetime">
+            <div class="cell-time">${escapeHtml(r.time)}</div>
+            <div class="cell-date">${escapeHtml(formatDisplayDate(r.date))}</div>
+          </td>
+          <td>
+            <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
+              ${isEntrada ? 'Entrada' : 'Salida'}
+            </span>
+          </td>
+          <td class="cell-primary">${escapeHtml(r.student)}</td>
+          <td><span class="badge badge-course">${escapeHtml(r.course)}</span></td>
+          <td>${escapeHtml(r.guardian)}</td>
+          <td class="cell-dni">${escapeHtml(r.dni || '—')}</td>
+          <td>${escapeHtml(r.relationship)}</td>
+          <td>${sigCellHtml}</td>
+          <td><div class="cell-note" title="${escapeHtml(r.notes || '')}">${escapeHtml(r.notes || '—')}</div></td>
+          <td>${syncHtml}</td>
+          <td>
+            <button type="button" class="row-delete-btn" data-delete-id="${escapeHtml(r.id)}" title="Eliminar registro" aria-label="Eliminar registro">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+              </svg>
+            </button>
+          </td>
+        </tr>`;
+      })
+      .join('');
+
+    // Mobile stacked cards
+    dom.mobileRecordsList.innerHTML = filtered
+      .map((r) => {
+        const isEntrada = r.type === 'entrada';
+        const sigBtn = r.signatureDataUrl
+          ? `<button type="button" class="sig-thumb-btn" data-view-sig="${escapeHtml(r.id)}" style="margin-top: 4px; width: fit-content;">
+              <img class="sig-mini-preview" src="${r.signatureDataUrl}" alt="Firma" />
+              <span>Ver firma</span>
+            </button>`
+          : '';
+        return `
+        <div class="mobile-record-card">
+          <div class="mobile-record-top">
+            <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
+              ${isEntrada ? 'Entrada' : 'Salida'}
+            </span>
+            <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;">
+              ${escapeHtml(formatDisplayDate(r.date))} · ${escapeHtml(r.time.slice(0, 5))}
+            </span>
+          </div>
+          <div class="cell-primary">${escapeHtml(r.student)} <span style="font-weight: 400; color: var(--text-secondary);">(${escapeHtml(r.course)})</span></div>
+          <div class="mobile-record-meta">
+            <span>${escapeHtml(r.guardian)} · ${escapeHtml(r.relationship)}</span>
+            ${r.dni ? `<span>· DNI: ${escapeHtml(r.dni)}</span>` : ''}
+            ${r.notes ? `<span>· ${escapeHtml(r.notes)}</span>` : ''}
+          </div>
+          ${sigBtn}
+        </div>`;
+      })
+      .join('');
+
+    // Attach signature viewer listeners
+    document.querySelectorAll('[data-view-sig]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rec = state.records.find((r) => r.id === btn.dataset.viewSig);
+        if (rec) openSignatureModal(rec);
+      });
+    });
+
+    // Attach delete listeners
+    dom.recordsTableBody.querySelectorAll('[data-delete-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.deleteId;
+        const rec = state.records.find((r) => r.id === id);
+        if (!rec) return;
+        if (!confirm(`¿Eliminar el registro de ${rec.student} (${rec.time})?`)) return;
+        state.records = state.records.filter((r) => r.id !== id);
+        saveRecords();
+        deleteRecordFromDrive(id);
+        renderAll();
+        showToast('Registro eliminado');
+      });
+    });
+  }
+
+  function renderAll() {
+    dom.schoolNameDisplay.textContent = state.settings.schoolName || 'Control Escolar';
+    renderCourseFilterOptions();
+    renderRecentToday();
+    renderHistory();
+    updateDriveStatusUI();
+    updateSecurityUI();
+  }
+
+  // ========================================================================
+  // PIN Security & Tablet Kiosk Privacy (RGPD)
+  // ========================================================================
+  const pinState = {
+    buffer: '',
+    pendingAction: null,
+    shaking: false
+  };
+
+  function isLocked() {
+    return Boolean(state.settings.pinEnabled && !state.adminUnlocked);
+  }
+
+  function isPrivacyActive() {
+    return Boolean(isLocked() && state.settings.privacyMode);
+  }
+
+  function updateSecurityUI() {
+    const locked = isLocked();
+    const privateMode = isPrivacyActive();
+
+    dom.navHistorialLockIcon.hidden = !locked;
+    dom.todayCountBadge.hidden = locked;
+    dom.btnLockSession.hidden = !(state.settings.pinEnabled && state.adminUnlocked);
+    dom.recentTodayCard.hidden = privateMode;
+    dom.privacyFooter.hidden = !locked;
+    dom.btnGoToHistoryFromConfirm.hidden = locked;
+  }
+
+  function lockAdminSession(silent = false) {
+    state.adminUnlocked = false;
+    closeSettingsModal();
+    closeSignatureModal();
+    if (state.activeTab !== 'registro') {
+      applyTabView('registro');
+    }
+    updateSecurityUI();
+    if (!silent) {
+      showToast('Panel bloqueado · Modo recepción activo');
+    }
+  }
+
+  function updatePinDotsUI() {
+    const dots = dom.pinDots.querySelectorAll('.pin-dot');
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle('is-filled', idx < pinState.buffer.length);
+    });
+  }
+
+  function openPinModal(subtitle, onSuccess) {
+    pinState.buffer = '';
+    pinState.pendingAction = onSuccess;
+    pinState.shaking = false;
+    dom.pinModalSubtitle.textContent = subtitle || 'Introduce el PIN de 4 dígitos para continuar';
+    dom.pinErrorText.textContent = '';
+    dom.pinDots.classList.remove('is-shaking');
+    updatePinDotsUI();
+    dom.pinModal.hidden = false;
+  }
+
+  function closePinModal() {
+    dom.pinModal.hidden = true;
+    pinState.buffer = '';
+    pinState.pendingAction = null;
+  }
+
+  function requirePinThen(actionFn, subtitle) {
+    if (!isLocked()) {
+      actionFn();
+      return;
+    }
+    openPinModal(subtitle, actionFn);
+  }
+
+  function pushPinDigit(digit) {
+    if (dom.pinModal.hidden || pinState.shaking || pinState.buffer.length >= 4) return;
+    pinState.buffer += digit;
+    dom.pinErrorText.textContent = '';
+    updatePinDotsUI();
+
+    if (pinState.buffer.length === 4) {
+      const expected = String(state.settings.pin || '1234');
+      if (pinState.buffer === expected) {
+        const action = pinState.pendingAction;
+        state.adminUnlocked = true;
+        closePinModal();
+        updateSecurityUI();
+        if (typeof action === 'function') action();
+      } else {
+        pinState.shaking = true;
+        dom.pinErrorText.textContent = 'PIN incorrecto. Inténtalo de nuevo.';
+        dom.pinDots.classList.remove('is-shaking');
+        void dom.pinDots.offsetWidth;
+        dom.pinDots.classList.add('is-shaking');
+        setTimeout(() => {
+          pinState.buffer = '';
+          pinState.shaking = false;
+          dom.pinDots.classList.remove('is-shaking');
+          updatePinDotsUI();
+        }, 420);
+      }
+    }
+  }
+
+  function popPinDigit() {
+    if (dom.pinModal.hidden || pinState.shaking || pinState.buffer.length === 0) return;
+    pinState.buffer = pinState.buffer.slice(0, -1);
+    dom.pinErrorText.textContent = '';
+    updatePinDotsUI();
+  }
+
+  function saveNewPin() {
+    const next = dom.inputNewPin.value.trim();
+    const confirmVal = dom.inputConfirmPin.value.trim();
+    if (!/^\d{4}$/.test(next)) {
+      dom.pinChangeMsg.textContent = 'El PIN debe tener exactamente 4 dígitos numéricos.';
+      dom.pinChangeMsg.style.color = 'var(--accent-red-text)';
+      return;
+    }
+    if (next !== confirmVal) {
+      dom.pinChangeMsg.textContent = 'Los dos códigos PIN no coinciden.';
+      dom.pinChangeMsg.style.color = 'var(--accent-red-text)';
+      return;
+    }
+    state.settings.pin = next;
+    saveSettings();
+    dom.inputNewPin.value = '';
+    dom.inputConfirmPin.value = '';
+    dom.pinChangeMsg.textContent = 'PIN actualizado correctamente.';
+    dom.pinChangeMsg.style.color = 'var(--accent-green-text)';
+    showToast('Nuevo PIN de 4 dígitos guardado');
+  }
+
+  // ========================================================================
+  // Export CSV (Spanish Excel Ready: UTF-8 BOM + Semicolon Delimiter)
+  // ========================================================================
+  function exportToCsv(useFiltered = true) {
+    const list = useFiltered ? getFilteredRecords() : state.records;
+    if (list.length === 0) {
+      showToast('No hay registros para exportar');
+      return;
+    }
+
+    const headers = [
+      'Fecha',
+      'Hora',
+      'Movimiento',
+      'Alumno/a',
+      'Curso',
+      'Familiar',
+      'DNI / NIE',
+      'Parentesco',
+      'Firma',
+      'Observaciones',
+      'Estado Drive'
+    ];
+
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const lines = [
+      headers.map(escapeCsv).join(';'),
+      ...list.map((r) =>
+        [
+          formatDisplayDate(r.date),
+          r.time,
+          r.type === 'salida' ? 'Salida' : 'Entrada',
+          r.student,
+          r.course,
+          r.guardian,
+          r.dni || '',
+          r.relationship,
+          r.signatureUrl || (r.signatureDataUrl ? 'Firmado' : 'Sin firma'),
+          r.notes || '',
+          r.synced ? 'Google Drive' : 'Local'
+        ]
+          .map(escapeCsv)
+          .join(';')
+      )
+    ];
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+      type: 'text/csv;charset=utf-8;'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `entradas-salidas-${toLocalISODate(new Date())}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Exportados ${list.length} registros a CSV`);
+  }
+
+  function exportToJson() {
+    const blob = new Blob([JSON.stringify(state.records, null, 2)], {
+      type: 'application/json;charset=utf-8;'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `respaldo-entradas-salidas-${toLocalISODate(new Date())}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Respaldo JSON descargado');
+  }
+
+  // ========================================================================
+  // Navigation & Settings Modal
+  // ========================================================================
+  function applyTabView(tab) {
+    state.activeTab = tab;
+    const isReg = tab === 'registro';
+
+    dom.tabBtnRegistro.classList.toggle('is-active', isReg);
+    dom.tabBtnRegistro.setAttribute('aria-selected', String(isReg));
+    dom.tabBtnHistorial.classList.toggle('is-active', !isReg);
+    dom.tabBtnHistorial.setAttribute('aria-selected', String(!isReg));
+
+    dom.viewRegistro.hidden = !isReg;
+    dom.viewHistorial.hidden = isReg;
+
+    if (isReg) {
+      setTimeout(resizeSignatureCanvas, 30);
+    } else {
+      renderHistory();
+    }
+  }
+
+  function switchTab(tab) {
+    if (tab === 'historial') {
+      requirePinThen(() => applyTabView('historial'), 'Introduce el PIN para ver el historial del centro');
+      return;
+    }
+    // Al volver a Registro, bloquear automáticamente para dejar la tablet lista para familias
+    if (state.settings.pinEnabled && state.adminUnlocked) {
+      state.adminUnlocked = false;
+      updateSecurityUI();
+    }
+    applyTabView('registro');
+  }
+
+  function refreshSettingsDriveSnippetUI() {
+    const id = state.settings.driveFolderId || '';
+    dom.appsScriptSnippet.textContent = buildAppsScriptCode();
+    if (id) {
+      dom.driveFolderOpenLink.href = `https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
+      dom.driveFolderOpenLink.hidden = false;
+      dom.driveFolderParsedMsg.textContent = `ID de carpeta configurado: ${id}`;
+      dom.driveFolderParsedMsg.style.color = 'var(--accent-green-text)';
+    } else {
+      dom.driveFolderOpenLink.hidden = true;
+      dom.driveFolderParsedMsg.textContent = 'Sin carpeta configurada todavía. Pega el enlace de Drive de este colegio.';
+      dom.driveFolderParsedMsg.style.color = 'var(--text-tertiary)';
+    }
+  }
+
+  function syncSettingsSchoolControlsUI() {
+    const stages = Array.isArray(state.settings.stages) && state.settings.stages.length > 0
+      ? state.settings.stages
+      : ['infantil', 'primaria'];
+    dom.settingsStagesGroup.querySelectorAll('[data-stage]').forEach((btn) => {
+      btn.classList.toggle('is-selected', stages.includes(btn.dataset.stage));
+    });
+    const lines = String(state.settings.lines || 2);
+    dom.settingsLinesGroup.querySelectorAll('[data-lines]').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.lines === lines);
+    });
+  }
+
+  function encodeSchoolConfig(cfg) {
+    const json = JSON.stringify(cfg);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeSchoolConfig(b64) {
+    const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function applyConfigFromUrlHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#config=')) return false;
+    try {
+      const payload = decodeSchoolConfig(hash.slice('#config='.length));
+      if (!payload || typeof payload !== 'object') return false;
+      if (typeof payload.schoolName === 'string' && payload.schoolName.trim()) {
+        state.settings.schoolName = payload.schoolName.trim();
+      }
+      if (Array.isArray(payload.stages) && payload.stages.length > 0) {
+        const validStages = payload.stages.filter((s) => STAGE_COURSES[s]);
+        if (validStages.length > 0) state.settings.stages = validStages;
+      }
+      if ([1, 2, 3, 4].includes(Number(payload.lines))) {
+        state.settings.lines = Number(payload.lines);
+      }
+      if (typeof payload.driveFolderId === 'string') {
+        state.settings.driveFolderId = extractDriveFolderId(payload.driveFolderId);
+      }
+      if (typeof payload.scriptUrl === 'string') {
+        state.settings.scriptUrl = payload.scriptUrl.trim();
+      }
+      saveSettings();
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      showToast(`Configuración de ${state.settings.schoolName} aplicada`);
+      return true;
+    } catch (err) {
+      console.warn('No se pudo importar configuración de la URL:', err);
+      return false;
+    }
+  }
+
+  function openSettingsModal() {
+    requirePinThen(() => {
+      dom.inputSchoolName.value = state.settings.schoolName || 'Control Escolar';
+      dom.inputDriveFolder.value = state.settings.driveFolderId || '';
+      dom.inputScriptUrl.value = state.settings.scriptUrl || '';
+      dom.togglePinEnabled.checked = Boolean(state.settings.pinEnabled);
+      dom.togglePrivacyMode.checked = Boolean(state.settings.privacyMode);
+      dom.inputNewPin.value = '';
+      dom.inputConfirmPin.value = '';
+      dom.pinChangeMsg.textContent = '';
+      syncSettingsSchoolControlsUI();
+      refreshSettingsDriveSnippetUI();
+      dom.driveConnectionMsg.textContent = isDriveConnected()
+        ? 'Conexión activa con Google Drive de este colegio.'
+        : 'Actualmente los registros se guardan en el dispositivo. Conecta Google Apps Script para guardarlos automáticamente en la carpeta de Drive de este colegio.';
+      updateDriveStatusUI();
+      dom.settingsModal.hidden = false;
+    }, 'Introduce el PIN para abrir los ajustes');
+  }
+
+  function closeSettingsModal() {
+    dom.settingsModal.hidden = true;
+  }
+
+  async function saveAndTestDriveConnection() {
+    const rawUrl = dom.inputScriptUrl.value.trim();
+    if (!rawUrl) {
+      dom.driveConnectionMsg.textContent = 'Introduce la URL de implementación de Google Apps Script (/exec).';
+      return;
+    }
+
+    dom.driveConnectionMsg.textContent = 'Comprobando conexión con Google Drive…';
+    try {
+      const testUrl = new URL(rawUrl);
+      testUrl.searchParams.set('action', 'ping');
+      const res = await fetch(testUrl.toString());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.ok) throw new Error('Respuesta no válida');
+
+      state.settings.scriptUrl = rawUrl;
+      saveSettings();
+      dom.driveConnectionMsg.textContent = 'Conectado correctamente con Google Drive. Sincronizando…';
+      await syncWithDrive(true);
+      dom.driveConnectionMsg.textContent = 'Conexión verificada y sincronizada con la carpeta de Drive del colegio.';
+    } catch (err) {
+      dom.driveConnectionMsg.textContent =
+        'No se pudo verificar la URL. Asegúrate de desplegar la aplicación web con acceso "Cualquier usuario" y copiar la URL terminada en /exec.';
+    }
+  }
+
+  // ========================================================================
+  // Event Binding
+  // ========================================================================
+  function bindEvents() {
+    // Tabs
+    dom.tabBtnRegistro.addEventListener('click', () => switchTab('registro'));
+    dom.tabBtnHistorial.addEventListener('click', () => switchTab('historial'));
+    dom.btnSeeAllHistory.addEventListener('click', () => switchTab('historial'));
+    dom.btnGoToHistoryFromConfirm.addEventListener('click', () => {
+      resetFormForNewEntry();
+      switchTab('historial');
+    });
+    dom.btnLockSession.addEventListener('click', () => lockAdminSession(false));
+
+    // Theme
+    dom.btnToggleTheme.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Movement selector
+    dom.btnTypeEntrada.addEventListener('click', () => setMovementType('entrada'));
+    dom.btnTypeSalida.addEventListener('click', () => setMovementType('salida'));
+
+    // Relationship pills
+    dom.relationshipGroup.querySelectorAll('.choice-pill').forEach((btn) => {
+      btn.addEventListener('click', () => selectRelationship(btn.dataset.value));
+    });
+
+    // Autocomplete
+    dom.inputStudent.addEventListener('input', () => {
+      dom.inputStudent.classList.remove('is-invalid');
+      dom.errorStudent.hidden = true;
+      renderStudentSuggestions();
+    });
+    dom.inputStudent.addEventListener('blur', () => {
+      setTimeout(() => { dom.studentSuggestions.hidden = true; }, 140);
+    });
+
+    dom.selectCourse.addEventListener('change', () => {
+      dom.selectCourse.classList.remove('is-invalid');
+      dom.errorCourse.hidden = true;
+    });
+
+    dom.inputGuardian.addEventListener('input', () => {
+      dom.inputGuardian.classList.remove('is-invalid');
+      dom.errorGuardian.hidden = true;
+      renderGuardianSuggestions();
+    });
+    dom.inputGuardian.addEventListener('blur', () => {
+      setTimeout(() => { dom.guardianSuggestions.hidden = true; }, 140);
+    });
+
+    dom.inputDni.addEventListener('input', () => {
+      dom.inputDni.classList.remove('is-invalid');
+      dom.errorDni.hidden = true;
+      updateDniHintUI();
+    });
+
+    // Form submit & new entry
+    dom.entryForm.addEventListener('submit', handleFormSubmit);
+    dom.btnNewEntry.addEventListener('click', resetFormForNewEntry);
+
+    // History filters
+    dom.filterSearch.addEventListener('input', () => {
+      state.filters.search = dom.filterSearch.value;
+      dom.btnClearSearch.hidden = !state.filters.search;
+      renderHistory();
+    });
+    dom.btnClearSearch.addEventListener('click', () => {
+      dom.filterSearch.value = '';
+      state.filters.search = '';
+      dom.btnClearSearch.hidden = true;
+      renderHistory();
+    });
+
+    dom.filterCourse.addEventListener('change', () => {
+      state.filters.course = dom.filterCourse.value;
+      renderHistory();
+    });
+
+    dom.filterType.addEventListener('change', () => {
+      state.filters.type = dom.filterType.value;
+      renderHistory();
+    });
+
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => applyDatePreset(chip.dataset.range));
+    });
+
+    const onCustomDateChange = () => {
+      state.filters.range = 'custom';
+      state.filters.dateFrom = dom.filterDateFrom.value;
+      state.filters.dateTo = dom.filterDateTo.value;
+      document.querySelectorAll('.preset-chip').forEach((c) => c.classList.remove('is-active'));
+      renderHistory();
+    };
+    dom.filterDateFrom.addEventListener('change', onCustomDateChange);
+    dom.filterDateTo.addEventListener('change', onCustomDateChange);
+
+    dom.btnResetFilters.addEventListener('click', () => {
+      state.filters.search = '';
+      state.filters.course = '';
+      state.filters.type = '';
+      dom.filterSearch.value = '';
+      dom.btnClearSearch.hidden = true;
+      dom.filterCourse.value = '';
+      dom.filterType.value = '';
+      applyDatePreset('all');
+    });
+
+    dom.btnClearDemo.addEventListener('click', () => {
+      state.records = state.records.filter((r) => !r.demo);
+      saveRecords();
+      renderAll();
+      showToast('Datos de ejemplo eliminados');
+    });
+
+    // Export & Sync
+    dom.btnExportCsv.addEventListener('click', () => exportToCsv(true));
+    dom.btnSettingsExportCsv.addEventListener('click', () => exportToCsv(false));
+    dom.btnExportJson.addEventListener('click', exportToJson);
+    dom.btnSyncDriveNow.addEventListener('click', () => syncWithDrive(true));
+
+    // Signature Quick Look modal
+    dom.btnCloseSignatureModal.addEventListener('click', closeSignatureModal);
+    dom.signatureModal.addEventListener('click', (e) => {
+      if (e.target === dom.signatureModal) closeSignatureModal();
+    });
+
+    // PIN Keypad Modal
+    dom.pinKeypad.querySelectorAll('[data-digit]').forEach((btn) => {
+      btn.addEventListener('click', () => pushPinDigit(btn.dataset.digit));
+    });
+    dom.btnBackspacePin.addEventListener('click', popPinDigit);
+    dom.btnCancelPin.addEventListener('click', closePinModal);
+    dom.pinModal.addEventListener('click', (e) => {
+      if (e.target === dom.pinModal) closePinModal();
+    });
+
+    // Multi-school stages & lines selectors
+    dom.settingsStagesGroup.querySelectorAll('[data-stage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stage = btn.dataset.stage;
+        const current = new Set(state.settings.stages || ['infantil', 'primaria']);
+        if (current.has(stage)) {
+          if (current.size <= 1) {
+            showToast('Debe haber al menos una etapa activa');
+            return;
+          }
+          current.delete(stage);
+        } else {
+          current.add(stage);
+        }
+        state.settings.stages = Array.from(current);
+        saveSettings();
+        syncSettingsSchoolControlsUI();
+        renderCourseAndGroupControls();
+        showToast('Etapas del colegio actualizadas');
+      });
+    });
+
+    dom.settingsLinesGroup.querySelectorAll('[data-lines]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.settings.lines = Number(btn.dataset.lines) || 2;
+        saveSettings();
+        syncSettingsSchoolControlsUI();
+        renderCourseAndGroupControls();
+        showToast(`Configurado para Línea ${state.settings.lines}`);
+      });
+    });
+
+    dom.btnCopySchoolShareLink.addEventListener('click', async () => {
+      const cfg = {
+        schoolName: state.settings.schoolName,
+        stages: state.settings.stages,
+        lines: state.settings.lines,
+        driveFolderId: state.settings.driveFolderId,
+        scriptUrl: state.settings.scriptUrl
+      };
+      const baseUrl = window.location.href.split('#')[0];
+      const shareUrl = `${baseUrl}#config=${encodeSchoolConfig(cfg)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Enlace de configuración copiado para otras tablets');
+      } catch {
+        prompt('Copia este enlace para configurar otra tablet del colegio:', shareUrl);
+      }
+    });
+
+    dom.btnSaveDriveFolder.addEventListener('click', () => {
+      const raw = dom.inputDriveFolder.value.trim();
+      if (!raw) {
+        state.settings.driveFolderId = '';
+        saveSettings();
+        refreshSettingsDriveSnippetUI();
+        showToast('Carpeta de Drive eliminada');
+        return;
+      }
+      const extracted = extractDriveFolderId(raw);
+      if (!extracted) {
+        dom.driveFolderParsedMsg.textContent = 'No se reconoce un enlace o ID de carpeta de Google Drive válido.';
+        dom.driveFolderParsedMsg.style.color = 'var(--accent-red-text)';
+        return;
+      }
+      state.settings.driveFolderId = extracted;
+      dom.inputDriveFolder.value = extracted;
+      saveSettings();
+      refreshSettingsDriveSnippetUI();
+      showToast('Carpeta de Drive guardada · Code.gs actualizado');
+    });
+
+    // Settings Security Toggles & PIN Change
+    dom.togglePinEnabled.addEventListener('change', () => {
+      state.settings.pinEnabled = dom.togglePinEnabled.checked;
+      saveSettings();
+      updateSecurityUI();
+      showToast(state.settings.pinEnabled ? 'Protección con PIN activada' : 'Protección con PIN desactivada');
+    });
+    dom.togglePrivacyMode.addEventListener('change', () => {
+      state.settings.privacyMode = dom.togglePrivacyMode.checked;
+      saveSettings();
+      updateSecurityUI();
+      showToast(state.settings.privacyMode ? 'Modo privacidad activado' : 'Modo privacidad desactivado');
+    });
+    dom.btnSavePin.addEventListener('click', saveNewPin);
+
+    // Settings modal
+    dom.btnOpenDriveSettings.addEventListener('click', openSettingsModal);
+    dom.btnCloseSettings.addEventListener('click', closeSettingsModal);
+    dom.settingsModal.addEventListener('click', (e) => {
+      if (e.target === dom.settingsModal) closeSettingsModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!dom.pinModal.hidden) {
+        if (/^\d$/.test(e.key)) {
+          e.preventDefault();
+          pushPinDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          popPinDigit();
+        } else if (e.key === 'Escape') {
+          closePinModal();
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (!dom.signatureModal.hidden) closeSignatureModal();
+        else if (!dom.settingsModal.hidden) closeSettingsModal();
+      }
+    });
+
+    dom.btnSaveSchoolName.addEventListener('click', () => {
+      const name = dom.inputSchoolName.value.trim() || 'Control Escolar';
+      state.settings.schoolName = name;
+      saveSettings();
+      refreshSettingsDriveSnippetUI();
+      renderAll();
+      showToast('Nombre del centro actualizado');
+    });
+
+    dom.btnSaveAndTestDrive.addEventListener('click', saveAndTestDriveConnection);
+    dom.btnSyncPending.addEventListener('click', () => syncWithDrive(true));
+    dom.btnDisconnectDrive.addEventListener('click', () => {
+      state.settings.scriptUrl = '';
+      dom.inputScriptUrl.value = '';
+      saveSettings();
+      updateDriveStatusUI();
+      dom.driveConnectionMsg.textContent = 'Desconectado de Google Drive. Guardado en modo local.';
+      showToast('Google Drive desconectado');
+    });
+
+    dom.btnCopyAppsScript.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildAppsScriptCode());
+        showToast('Código Code.gs copiado al portapapeles');
+      } catch {
+        showToast('Selecciona y copia el código manualmente');
+      }
+    });
+
+    dom.btnResetAllData.addEventListener('click', () => {
+      if (!confirm('¿Seguro que deseas vaciar todo el historial guardado en este dispositivo?')) return;
+      state.records = [];
+      saveRecords();
+      renderAll();
+      showToast('Historial local vaciado');
+    });
+  }
+
+  // ========================================================================
+  // Init
+  // ========================================================================
+  function init() {
+    loadState();
+    applyConfigFromUrlHash();
+    renderCourseAndGroupControls();
+    bindEvents();
+    initSignaturePad();
+    updateClock();
+    setInterval(updateClock, 1000);
+    applyDatePreset('today');
+    renderAll();
+
+    if (isDriveConnected()) {
+      syncWithDrive(false);
+    }
+  }
+
+  init();
+})();
+
+  </script>
+</body>
+</html>

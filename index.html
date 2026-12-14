@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Control Escolar" />
+  <title>Control de Entradas y Salidas — Gestión Escolar</title>
+  <meta name="description" content="Aplicación profesional de control de entradas y salidas del alumnado con registro automático de fecha y hora, historial filtrable, exportación a Excel y sincronización con Google Drive." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M17 7h4a2 2 0 0 1 2 2v14M7 23h18M17 7v16M9 15h4m-2-3 3 3-3 3' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Translucent Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+            <path d="M2 20h20"/>
+            <path d="M13 4v16"/>
+            <path d="M5 12h4"/>
+            <path d="m7 9 3 3-3 3"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="schoolNameDisplay">Control Escolar</span>
+          <span class="brand-subtitle">Entradas y salidas</span>
+        </div>
+      </div>
+
+      <nav class="segmented-nav" role="tablist" aria-label="Vistas de la aplicación">
+        <button id="tabBtnRegistro" class="segmented-nav-btn is-active" role="tab" aria-selected="true" aria-controls="viewRegistro" data-tab="registro">
+          Registro
+        </button>
+        <button id="tabBtnHistorial" class="segmented-nav-btn" role="tab" aria-selected="false" aria-controls="viewHistorial" data-tab="historial">
+          <span class="nav-lock-icon" id="navHistorialLockIcon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <span>Historial</span>
+          <span class="nav-badge" id="todayCountBadge" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btnLockSession" class="lock-pill" type="button" hidden title="Bloquear panel y volver a modo recepción">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Bloquear</span>
+        </button>
+        <button id="btnOpenDriveSettings" class="drive-pill" type="button" title="Configurar carpeta de Google Drive">
+          <span class="status-dot" id="driveStatusDot"></span>
+          <span class="drive-pill-label" id="driveStatusLabel">Guardado local</span>
+        </button>
+        <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Cambiar apariencia claro u oscuro" title="Apariencia claro / oscuro">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ================================================================
+         VISTA 1: REGISTRO DE ENTRADA / SALIDA
+         ================================================================ -->
+    <section id="viewRegistro" class="view-panel" role="tabpanel" aria-labelledby="tabBtnRegistro">
+      <div class="registro-layout">
+        <!-- Live Clock & Date -->
+        <div class="clock-header">
+          <p class="clock-date" id="liveDate">—</p>
+          <h1 class="clock-time" id="liveTime">00:00:00</h1>
+          <div class="clock-meta">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>La fecha y hora se registran automáticamente</span>
+          </div>
+        </div>
+
+        <!-- Primary Form Card -->
+        <div class="card">
+          <form id="entryForm" novalidate>
+            <!-- Movement Type Switch -->
+            <div class="movement-toggle" role="radiogroup" aria-label="Tipo de movimiento">
+              <button type="button" id="btnTypeEntrada" class="movement-option is-selected" data-type="entrada" aria-pressed="true">
+                <span class="movement-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                    <polyline points="10 17 15 12 10 7"/>
+                    <line x1="15" x2="3" y1="12" y2="12"/>
+                  </svg>
+                </span>
+                <span>Entrada</span>
+              </button>
+              <button type="button" id="btnTypeSalida" class="movement-option" data-type="salida" aria-pressed="false">
+                <span class="movement-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                  </svg>
+                </span>
+                <span>Salida</span>
+              </button>
+            </div>
+
+            <div class="form-section">
+              <!-- Alumno + Curso -->
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="inputStudent">
+                    <span>Alumno / a</span>
+                  </label>
+                  <input
+                    id="inputStudent"
+                    name="student"
+                    type="text"
+                    class="input"
+                    placeholder="Nombre y apellidos"
+                    autocomplete="off"
+                    required
+                  />
+                  <div id="studentSuggestions" class="autocomplete-menu" hidden></div>
+                  <span id="errorStudent" class="field-error" hidden>Introduce el nombre del alumno/a.</span>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="selectCourse">
+                    <span>Curso y grupo</span>
+                  </label>
+                  <div class="course-row" id="courseRow">
+                    <select id="selectCourse" name="course" class="select" required>
+                      <option value="">Curso…</option>
+                      <optgroup label="Educación Infantil">
+                        <option value="Infantil 3 años">Infantil 3 años</option>
+                        <option value="Infantil 4 años">Infantil 4 años</option>
+                        <option value="Infantil 5 años">Infantil 5 años</option>
+                      </optgroup>
+                      <optgroup label="Educación Primaria">
+                        <option value="1.º Primaria">1.º Primaria</option>
+                        <option value="2.º Primaria">2.º Primaria</option>
+                        <option value="3.º Primaria">3.º Primaria</option>
+                        <option value="4.º Primaria">4.º Primaria</option>
+                        <option value="5.º Primaria">5.º Primaria</option>
+                        <option value="6.º Primaria">6.º Primaria</option>
+                      </optgroup>
+                    </select>
+                    <div class="group-segmented" id="groupSegmented" role="radiogroup" aria-label="Grupo">
+                      <button type="button" class="group-seg-btn is-selected" data-group="A" aria-pressed="true">A</button>
+                      <button type="button" class="group-seg-btn" data-group="B" aria-pressed="false">B</button>
+                    </div>
+                  </div>
+                  <span id="errorCourse" class="field-error" hidden>Selecciona el curso.</span>
+                </div>
+              </div>
+
+              <!-- Familiar + DNI -->
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="inputGuardian">
+                    <span>Familiar o persona autorizada</span>
+                  </label>
+                  <input
+                    id="inputGuardian"
+                    name="guardian"
+                    type="text"
+                    class="input"
+                    placeholder="Nombre y apellidos"
+                    autocomplete="off"
+                    required
+                  />
+                  <div id="guardianSuggestions" class="autocomplete-menu" hidden></div>
+                  <span id="errorGuardian" class="field-error" hidden>Introduce el nombre del familiar.</span>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputDni">
+                    <span>DNI / NIE</span>
+                    <span id="dniHint" class="dni-hint"></span>
+                  </label>
+                  <input
+                    id="inputDni"
+                    name="dni"
+                    type="text"
+                    class="input input-uppercase"
+                    placeholder="12345678A"
+                    maxlength="16"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    required
+                  />
+                  <span id="errorDni" class="field-error" hidden>Introduce el DNI / NIE de la persona adulta.</span>
+                </div>
+              </div>
+
+              <!-- Parentesco Pills -->
+              <div class="field">
+                <span class="field-label">Parentesco</span>
+                <div class="pill-group" id="relationshipGroup" role="radiogroup" aria-label="Parentesco">
+                  <button type="button" class="choice-pill is-selected" data-value="Madre">Madre</button>
+                  <button type="button" class="choice-pill" data-value="Padre">Padre</button>
+                  <button type="button" class="choice-pill" data-value="Tutor/a legal">Tutor/a legal</button>
+                  <button type="button" class="choice-pill" data-value="Abuelo/a">Abuelo/a</button>
+                  <button type="button" class="choice-pill" data-value="Familiar autorizado">Autorizado/a</button>
+                </div>
+              </div>
+
+              <!-- Observaciones opcional -->
+              <div class="field">
+                <label class="field-label" for="inputNotes">
+                  <span>Observaciones</span>
+                  <span class="field-optional">Opcional</span>
+                </label>
+                <input
+                  id="inputNotes"
+                  name="notes"
+                  type="text"
+                  class="input"
+                  placeholder="Ej.: cita médica, llegada tardía, salida anticipada…"
+                />
+              </div>
+
+              <!-- Firma táctil -->
+              <div class="field">
+                <div class="field-label">
+                  <span>Firma de la persona adulta</span>
+                  <span class="field-optional">Táctil · Dedo o lápiz</span>
+                </div>
+                <div id="signaturePadWrap" class="signature-pad-wrap">
+                  <canvas id="signatureCanvas" class="signature-canvas" aria-label="Área de firma táctil"></canvas>
+                  <div class="signature-guide" aria-hidden="true">
+                    <span class="signature-guide-mark">×</span>
+                  </div>
+                  <div class="signature-placeholder" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                    </svg>
+                    <span>Firma aquí con el dedo o Apple Pencil</span>
+                  </div>
+                  <button id="btnClearSignature" type="button" class="signature-clear-btn" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M19 6l-1 14H6L5 6"/>
+                    </svg>
+                    <span>Borrar</span>
+                  </button>
+                </div>
+                <span id="errorSignature" class="field-error" hidden>Por favor, firma en el recuadro antes de registrar.</span>
+              </div>
+
+              <button id="btnSubmitRecord" type="submit" class="btn-primary is-entrada">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span id="submitBtnLabel">Registrar Entrada</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Confirmation State -->
+          <div id="confirmationView" class="confirmation-view" hidden>
+            <div id="confirmCheckCircle" class="check-circle is-entrada" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <h2 id="confirmTitle" class="confirmation-title">Entrada registrada</h2>
+            <p id="confirmSubtitle" class="confirmation-sub">El movimiento ha quedado guardado correctamente.</p>
+
+            <div id="confirmReceipt" class="receipt-list"></div>
+
+            <div class="confirmation-actions">
+              <button id="btnNewEntry" type="button" class="btn-blue-sm">
+                Nuevo registro
+              </button>
+              <button id="btnGoToHistoryFromConfirm" type="button" class="btn-secondary">
+                Ver historial
+              </button>
+            </div>
+            <div id="autoResetNote" class="auto-reset-note" hidden></div>
+          </div>
+        </div>
+
+        <!-- Recent Today Strip (hidden in Kiosk/Privacy mode while locked) -->
+        <div class="card card-compact" id="recentTodayCard">
+          <div class="recent-header">
+            <h2 class="recent-title" id="recentTodayTitle">Últimos movimientos de hoy</h2>
+            <button id="btnSeeAllHistory" type="button" class="link-btn">
+              Ver historial
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+          <div id="recentTodayList" class="recent-list"></div>
+        </div>
+
+        <div id="privacyFooter" class="privacy-note" hidden>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Modo recepción privado · El historial y los ajustes están protegidos con PIN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VISTA 2: HISTORIAL Y EXPORTACIÓN (SECRETARÍA / CONSERJERÍA)
+         ================================================================ -->
+    <section id="viewHistorial" class="view-panel" role="tabpanel" aria-labelledby="tabBtnHistorial" hidden>
+      <div class="historial-header">
+        <div>
+          <h2 class="page-title">Historial de accesos</h2>
+          <p class="page-subtitle">Consulta, filtra y exporta los registros de entradas y salidas del centro.</p>
+        </div>
+        <div class="header-actions">
+          <button id="btnSyncDriveNow" type="button" class="btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 16h5v5"/>
+            </svg>
+            <span id="btnSyncLabel">Google Drive</span>
+          </button>
+          <button id="btnExportCsv" type="button" class="btn-blue-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+            <span>Exportar CSV (Excel)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Demo Banner (only visible if demo records exist) -->
+      <div id="demoBanner" class="demo-banner" hidden>
+        <span>Incluye registros de ejemplo para probar la búsqueda, filtros y exportación.</span>
+        <button id="btnClearDemo" type="button" class="btn-secondary" style="height: 30px; font-size: 12.5px;">
+          Eliminar ejemplos
+        </button>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="stats-strip">
+        <div class="stat-tile">
+          <div class="stat-label">Registros filtrados</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Entradas</div>
+          <div class="stat-value is-green" id="statEntradas">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Salidas</div>
+          <div class="stat-value is-orange" id="statSalidas">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Alumnos distintos</div>
+          <div class="stat-value" id="statAlumnos">0</div>
+        </div>
+      </div>
+
+      <!-- Filters Card -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="filterSearch" type="search" class="search-input" placeholder="Buscar alumno, familiar, parentesco u observación…" />
+            <button id="btnClearSearch" type="button" class="search-clear" aria-label="Limpiar búsqueda" hidden>×</button>
+          </div>
+
+          <select id="filterCourse" class="filter-select" aria-label="Filtrar por curso">
+            <option value="">Todos los cursos</option>
+          </select>
+
+          <select id="filterType" class="filter-select" aria-label="Filtrar por tipo">
+            <option value="">Entradas y salidas</option>
+            <option value="entrada">Solo entradas</option>
+            <option value="salida">Solo salidas</option>
+          </select>
+        </div>
+
+        <div class="filter-row">
+          <div class="date-presets" role="group" aria-label="Filtro rápido de fecha">
+            <button type="button" class="preset-chip is-active" data-range="today">Hoy</button>
+            <button type="button" class="preset-chip" data-range="yesterday">Ayer</button>
+            <button type="button" class="preset-chip" data-range="week">Últimos 7 días</button>
+            <button type="button" class="preset-chip" data-range="month">Este mes</button>
+            <button type="button" class="preset-chip" data-range="all">Todo</button>
+          </div>
+
+          <div class="date-range-inline">
+            <span class="date-field">
+              <label for="filterDateFrom">Desde</label>
+              <input id="filterDateFrom" type="date" class="filter-date" />
+            </span>
+            <span class="date-field">
+              <label for="filterDateTo">Hasta</label>
+              <input id="filterDateTo" type="date" class="filter-date" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records Table / Mobile Cards -->
+      <div class="table-card">
+        <div class="table-scroll" id="tableContainer">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Movimiento</th>
+                <th>Alumno / a</th>
+                <th>Curso</th>
+                <th>Familiar</th>
+                <th>DNI / NIE</th>
+                <th>Parentesco</th>
+                <th>Firma</th>
+                <th>Observaciones</th>
+                <th>Drive</th>
+                <th aria-label="Acciones"></th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="mobileRecordsList" class="mobile-records"></div>
+
+        <div id="emptyHistoryState" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" x2="8" y1="13" y2="13"/>
+              <line x1="16" x2="8" y1="17" y2="17"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">Sin registros para estos filtros</h3>
+          <p class="empty-desc">Prueba a ampliar el rango de fechas o registra una nueva entrada o salida.</p>
+          <button id="btnResetFilters" type="button" class="btn-secondary">Mostrar todos los registros</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       MODAL SHEET: AJUSTES Y CONEXIÓN GOOGLE DRIVE
+       ================================================================ -->
+  <div id="settingsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">Ajustes y Google Drive</h2>
+        <button id="btnCloseSettings" type="button" class="icon-btn" aria-label="Cerrar ajustes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Centro educativo (Multi-colegio) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Centro educativo</h3>
+          <div class="settings-card">
+            <div class="field">
+              <label class="field-label" for="inputSchoolName">Nombre del colegio</label>
+              <div class="inline-actions">
+                <input id="inputSchoolName" type="text" class="input" style="height: 40px; flex: 1;" placeholder="Ej.: CEIP San Miguel" />
+                <button id="btnSaveSchoolName" type="button" class="btn-blue-sm">Guardar</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Etapas educativas del centro</span>
+              <div class="pill-group" id="settingsStagesGroup">
+                <button type="button" class="choice-pill is-selected" data-stage="infantil">Infantil (3–5 años)</button>
+                <button type="button" class="choice-pill is-selected" data-stage="primaria">Primaria (1.º–6.º)</button>
+                <button type="button" class="choice-pill" data-stage="eso">ESO (1.º–4.º)</button>
+                <button type="button" class="choice-pill" data-stage="bachillerato">Bachillerato</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Número de líneas (grupos por curso)</span>
+              <div class="pill-group" id="settingsLinesGroup">
+                <button type="button" class="choice-pill" data-lines="1">Línea 1 (único)</button>
+                <button type="button" class="choice-pill is-selected" data-lines="2">Línea 2 (A–B)</button>
+                <button type="button" class="choice-pill" data-lines="3">Línea 3 (A–C)</button>
+                <button type="button" class="choice-pill" data-lines="4">Línea 4 (A–D)</button>
+              </div>
+            </div>
+
+            <div style="padding-top: 8px; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+              <span style="font-size: 12px; color: var(--text-secondary);">¿Más tablets u ordenadores en este colegio?</span>
+              <button id="btnCopySchoolShareLink" type="button" class="btn-secondary" style="height: 34px; font-size: 12.5px;">
+                Copiar enlace de configuración
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Drive (editable por colegio) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Carpeta de Google Drive del colegio</h3>
+          <div class="settings-card">
+            <div class="field">
+              <label class="field-label" for="inputDriveFolder">
+                <span>Enlace o ID de la carpeta de Drive</span>
+                <a id="driveFolderOpenLink" class="drive-folder-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir carpeta ↗</a>
+              </label>
+              <div class="inline-actions">
+                <input
+                  id="inputDriveFolder"
+                  type="text"
+                  class="input"
+                  style="height: 40px; flex: 1;"
+                  placeholder="Pega el enlace https://drive.google.com/drive/folders/… o su ID"
+                />
+                <button id="btnSaveDriveFolder" type="button" class="btn-secondary" style="height: 40px;">Guardar</button>
+              </div>
+              <span id="driveFolderParsedMsg" style="font-size: 11.5px; color: var(--text-tertiary);"></span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputScriptUrl">
+                <span>URL de la aplicación web (Google Apps Script)</span>
+              </label>
+              <input
+                id="inputScriptUrl"
+                type="url"
+                class="input"
+                style="height: 40px;"
+                placeholder="https://script.google.com/macros/s/…/exec"
+              />
+            </div>
+
+            <div class="inline-actions">
+              <button id="btnSaveAndTestDrive" type="button" class="btn-blue-sm">Conectar y probar</button>
+              <button id="btnSyncPending" type="button" class="btn-secondary" hidden>Sincronizar pendientes</button>
+              <button id="btnDisconnectDrive" type="button" class="btn-secondary" hidden>Desconectar</button>
+            </div>
+
+            <div id="driveConnectionMsg" style="font-size: 12.5px; color: var(--text-secondary);"></div>
+
+            <details style="margin-top: 4px;">
+              <summary style="font-size: 13px; font-weight: 500; cursor: pointer; color: var(--accent-blue);">
+                ¿Cómo activar el guardado automático en Drive para este colegio? (2 min)
+              </summary>
+              <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+                <ol class="steps-list">
+                  <li>Crea una carpeta en el Google Drive del colegio y pega su enlace arriba.</li>
+                  <li>Abre <a class="drive-folder-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> y pulsa <strong>Nuevo proyecto</strong>.</li>
+                  <li>Pulsa <strong>Copiar código Code.gs</strong> (se genera automáticamente con el ID de tu carpeta) y pégalo en el editor.</li>
+                  <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (<em>Ejecutar como: Yo</em> · <em>Acceso: Cualquier usuario</em>) y pega la URL <code>/exec</code> arriba.</li>
+                </ol>
+                <div class="inline-actions">
+                  <button id="btnCopyAppsScript" type="button" class="btn-secondary">Copiar código Code.gs</button>
+                </div>
+                <pre id="appsScriptSnippet" class="code-preview"></pre>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Seguridad / PIN (Modo Tablet) -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Seguridad y PIN (Modo tablet)</h3>
+          <div class="settings-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Proteger Historial y Ajustes con PIN</span>
+                <span class="toggle-desc">Pide código de 4 dígitos al personal y bloquea automáticamente al volver a Registro.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="togglePinEnabled" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Modo privacidad en recepción (RGPD)</span>
+                <span class="toggle-desc">Oculta el listado del día y el autocompletado de otras familias mientras la tablet está bloqueada.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="togglePrivacyMode" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="field" style="padding-top: 4px; border-top: 1px solid var(--border-subtle);">
+              <label class="field-label" for="inputNewPin">
+                <span>Cambiar PIN de 4 dígitos</span>
+                <span class="field-optional">Por defecto: 1234</span>
+              </label>
+              <div class="pin-change-grid">
+                <input id="inputNewPin" type="password" inputmode="numeric" maxlength="4" class="input" style="height: 40px;" placeholder="Nuevo PIN (4)" autocomplete="new-password" />
+                <input id="inputConfirmPin" type="password" inputmode="numeric" maxlength="4" class="input" style="height: 40px;" placeholder="Repetir PIN" autocomplete="new-password" />
+                <button id="btnSavePin" type="button" class="btn-blue-sm">Cambiar PIN</button>
+              </div>
+              <span id="pinChangeMsg" style="font-size: 12px; color: var(--text-secondary);"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Datos y copias de seguridad</h3>
+          <div class="settings-card">
+            <div class="inline-actions">
+              <button id="btnSettingsExportCsv" type="button" class="btn-secondary">Descargar CSV (Excel)</button>
+              <button id="btnExportJson" type="button" class="btn-secondary">Descargar respaldo JSON</button>
+              <button id="btnResetAllData" type="button" class="btn-danger-soft">Vaciar historial local</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: VISOR DE FIRMA (QUICK LOOK)
+       ================================================================ -->
+  <div id="signatureModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="signatureModalTitle">
+    <div class="modal-sheet" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2 id="signatureModalTitle" class="modal-title">Firma registrada</h2>
+        <button id="btnCloseSignatureModal" type="button" class="icon-btn" aria-label="Cerrar visor de firma">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="signature-modal-canvas-box">
+          <img id="signatureModalImg" alt="Firma digital del familiar" />
+        </div>
+        <div id="signatureModalDetails" class="receipt-list" style="margin-bottom: 0;"></div>
+        <div class="inline-actions" style="justify-content: flex-end;">
+          <a id="btnDownloadSignatureImg" class="btn-secondary" download="firma.png" style="text-decoration: none;">
+            Descargar imagen PNG
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: PIN DE ACCESO (ESTILO iPAD)
+       ================================================================ -->
+  <div id="pinModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="pin-sheet">
+      <div class="pin-lock-circle" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 id="pinModalTitle" class="pin-title">Acceso personal del centro</h2>
+      <p id="pinModalSubtitle" class="pin-subtitle">Introduce el PIN de 4 dígitos para continuar</p>
+
+      <div id="pinDots" class="pin-dots" aria-label="Dígitos introducidos">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <p id="pinErrorText" class="pin-error-text"></p>
+
+      <div class="pin-keypad" id="pinKeypad">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" class="pin-key pin-key-ghost" id="btnCancelPin">Cancelar</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" class="pin-key pin-key-ghost" id="btnBackspacePin" aria-label="Borrar dígito">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+            <line x1="18" x2="12" y1="9" y2="15"/>
+            <line x1="12" x2="18" y1="9" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

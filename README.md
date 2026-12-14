@@ -1,0 +1,19 @@
+# Control de Entradas y Salidas Escolares
+
+Aplicación web con estética estilo **Apple (macOS / iPadOS)** pensada para tablets en recepción/conserjería de colegios, con soporte **multi-colegio** donde cada centro guarda sus registros y firmas en su propia carpeta de **Google Drive**.
+
+**URL pública (GitHub Pages):** https://rafitasg83-bit.github.io/control-entradas-salidas/
+
+## Características principales
+- **Registro táctil para tablet**: fecha y hora automáticas, selector Entrada/Salida, cursos configurables por etapas (Infantil, Primaria, ESO, Bachillerato) y líneas (1 a 4), nombre del familiar, validación de **DNI / NIE** y **firma táctil** (dedo o Apple Pencil).
+- **Protección por PIN (estilo iPad)** y **Modo privacidad RGPD**: PIN inicial `1234` (editable en Ajustes), ocultación de datos de otras familias en pantalla de recepción, reseteo automático tras firmar y bloqueo automático al regresar a *Registro*.
+- **Historial y exportación**: buscador instantáneo, filtros por fecha/curso/tipo, visor ampliado de firmas en PNG y exportación a **CSV compatible con Excel en español**.
+- **Un Drive por colegio**: cada centro pega el enlace de su propia carpeta de Drive en *Ajustes*, copia el `Code.gs` autogenerado con su ID y guarda automáticamente su Hoja de Cálculo, CSV mensual y carpeta `Firmas/`.
+- **Configuración en 1 clic para varias tablets**: desde *Ajustes* puedes copiar un enlace de configuración rápida para clonar el nombre, etapas, líneas y Drive del colegio en otras tablets u ordenadores del mismo centro.
+
+## Puesta en marcha para cada colegio (2 minutos)
+1. Abre la app en la tablet del colegio y entra en **Ajustes** (arriba a la derecha, PIN inicial `1234`).
+2. Configura el **Nombre del colegio**, sus **Etapas**, su **Número de líneas** y cambia el **PIN** por uno propio.
+3. Crea una carpeta en el Google Drive del colegio, pega su enlace en *Ajustes → Carpeta de Google Drive* y pulsa **Guardar**.
+4. Pulsa **Copiar código Code.gs**, pégalo en [script.google.com](https://script.google.com) (*Nuevo proyecto*) e impleméntalo como **Aplicación web** (*Ejecutar como: Yo* · *Acceso: Cualquier usuario*).
+5. Pega la URL `/exec` resultante en *Ajustes* y pulsa **Conectar y probar**.
