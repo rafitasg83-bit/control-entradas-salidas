@@ -1652,7 +1652,7 @@ button {
     gap: 4px 10px;
   }
 
-  .drive-pill-label {
+  .drive-status-only {
     display: none;
   }
 }

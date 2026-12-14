@@ -225,6 +225,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     driveStatusDot: $('driveStatusDot'),
     driveStatusLabel: $('driveStatusLabel'),
     btnOpenDriveSettings: $('btnOpenDriveSettings'),
+    btnOpenSettings: $('btnOpenSettings'),
     btnToggleTheme: $('btnToggleTheme'),
     themeIconSun: $('themeIconSun'),
     themeIconMoon: $('themeIconMoon'),
@@ -2246,6 +2247,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
     // Settings modal
     dom.btnOpenDriveSettings.addEventListener('click', openSettingsModal);
+    dom.btnOpenSettings.addEventListener('click', openSettingsModal);
     dom.btnCloseSettings.addEventListener('click', closeSettingsModal);
     dom.settingsModal.addEventListener('click', (e) => {
       if (e.target === dom.settingsModal) closeSettingsModal();
