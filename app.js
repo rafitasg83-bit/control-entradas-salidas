@@ -1174,8 +1174,23 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   // ========================================================================
   // Submit New Record
   // ========================================================================
+  function isPassLicenseUnlocked() {
+    return Boolean(window.AulyaLicense && window.AulyaLicense.isUnlocked());
+  }
+
+  function requirePassLicense(reason) {
+    if (isPassLicenseUnlocked()) return true;
+    if (window.AulyaLicense) window.AulyaLicense.openAuthModal(reason);
+    return false;
+  }
+
   async function handleFormSubmit(e) {
     e.preventDefault();
+    const demoLimit = (window.AULYA_LICENSE_CONFIG && window.AULYA_LICENSE_CONFIG.demoMaxRecords) || 5;
+    if (!isPassLicenseUnlocked() && state.records.length >= demoLimit) {
+      requirePassLicense(`Has alcanzado el límite de ${demoLimit} registros del Modo Demo. Activa la licencia de tu centro en esta tablet para registros ilimitados.`);
+      return;
+    }
 
     const student = dom.inputStudent.value.trim();
     const courseBase = dom.selectCourse.value.trim();
@@ -1804,6 +1819,12 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     renderHistory();
     updateDriveStatusUI();
     updateSecurityUI();
+    if (window.AULYA_LICENSE_CONFIG) {
+      const demoLimit = window.AULYA_LICENSE_CONFIG.demoMaxRecords || 5;
+      window.AULYA_LICENSE_CONFIG.getDemoBannerText = () =>
+        `${state.records.length}/${demoLimit} registros locales de prueba · Drive y Excel requieren licencia de centro`;
+    }
+    if (window.AulyaLicense) window.AulyaLicense.refreshBanner();
   }
 
   // ========================================================================
@@ -2296,11 +2317,19 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       showToast('Datos de ejemplo eliminados');
     });
 
-    // Export & Sync
-    dom.btnExportCsv.addEventListener('click', () => exportToCsv(true));
-    dom.btnSettingsExportCsv.addEventListener('click', () => exportToCsv(false));
-    dom.btnExportJson.addEventListener('click', exportToJson);
-    dom.btnSyncDriveNow.addEventListener('click', () => syncWithDrive(true));
+    // Export & Sync (gated in Demo Mode)
+    dom.btnExportCsv.addEventListener('click', () => {
+      if (requirePassLicense('Exportar el historial a Excel (CSV) está disponible con la licencia de tu centro.')) exportToCsv(true);
+    });
+    dom.btnSettingsExportCsv.addEventListener('click', () => {
+      if (requirePassLicense('Exportar a Excel (CSV) está disponible con la licencia de tu centro.')) exportToCsv(false);
+    });
+    dom.btnExportJson.addEventListener('click', () => {
+      if (requirePassLicense('Exportar copias JSON está disponible con la licencia de tu centro.')) exportToJson();
+    });
+    dom.btnSyncDriveNow.addEventListener('click', () => {
+      if (requirePassLicense('La sincronización automática con Google Drive está disponible con la licencia de tu centro.')) syncWithDrive(true);
+    });
 
     // Signature Quick Look modal
     dom.btnCloseSignatureModal.addEventListener('click', closeSignatureModal);
@@ -2351,6 +2380,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     });
 
     dom.btnCopySchoolShareLink.addEventListener('click', async () => {
+      if (!requirePassLicense('Clonar la configuración entre varias tablets del colegio está disponible con la licencia de tu centro.')) return;
       const cfg = {
         schoolName: state.settings.schoolName,
         stages: state.settings.stages,
@@ -2466,7 +2496,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       showToast('Nombre del centro actualizado');
     });
 
-    dom.btnSaveAndTestDrive.addEventListener('click', saveAndTestDriveConnection);
+    dom.btnSaveAndTestDrive.addEventListener('click', () => {
+      if (requirePassLicense('Conectar el Google Drive del colegio está disponible con la licencia de tu centro.')) saveAndTestDriveConnection();
+    });
     dom.btnSyncPending.addEventListener('click', () => syncWithDrive(true));
     dom.btnDisconnectDrive.addEventListener('click', () => {
       state.settings.scriptUrl = '';
@@ -2514,5 +2546,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     }
   }
 
+  if (window.AulyaLicense) window.AulyaLicense.onChange(() => renderAll());
   init();
 })();

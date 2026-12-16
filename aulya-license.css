@@ -1,0 +1,487 @@
+/* ==========================================================================
+   Aulya Suite · Unified Demo Banner & Firebase Auth / License Modal
+   © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
+   ========================================================================== */
+
+.aulya-demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #06244e 0%, #0b336b 68%, #0c446d 100%);
+  border: 1px solid rgba(46, 230, 155, 0.28);
+  color: #f0f7ff;
+  box-shadow: 0 8px 22px -12px rgba(6, 36, 78, 0.45);
+  font-size: 12.5px;
+}
+
+.aulya-demo-bar.is-unlocked {
+  background: linear-gradient(90deg, rgba(13, 150, 104, 0.12) 0%, rgba(0, 201, 167, 0.12) 100%);
+  border-color: rgba(13, 150, 104, 0.24);
+  color: inherit;
+  box-shadow: none;
+  padding: 6px 14px;
+}
+
+.aulya-demo-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.aulya-demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(46, 230, 155, 0.18);
+  border: 1px solid rgba(46, 230, 155, 0.35);
+  color: #5cf5b4;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aulya-demo-bar.is-unlocked .aulya-demo-pill {
+  background: rgba(13, 150, 104, 0.16);
+  border-color: rgba(13, 150, 104, 0.28);
+  color: #0b8a61;
+}
+
+.aulya-demo-text {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.aulya-demo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.aulya-demo-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #00c9a7 0%, #2ef0b4 100%);
+  color: #06244e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.aulya-demo-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.aulya-demo-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8f3ff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease;
+}
+
+.aulya-demo-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.aulya-demo-bar.is-unlocked .aulya-demo-btn-ghost {
+  border-color: rgba(6, 36, 78, 0.16);
+  background: rgba(255, 255, 255, 0.72);
+  color: #06244e;
+}
+
+/* Locked Route Card inside Séneca Clic Inspector / Sheet */
+.aulya-lock-card {
+  margin: 12px 0;
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f4fcfb 0%, #e7f4fe 100%);
+  border: 1px solid rgba(0, 184, 169, 0.26);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-theme="dark"] .aulya-lock-card {
+  background: linear-gradient(135deg, #0b2447 0%, #0d3252 100%);
+  border-color: rgba(46, 230, 155, 0.28);
+}
+
+.aulya-lock-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #06244e;
+  color: #2ee69b;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 18px -6px rgba(6, 36, 78, 0.4);
+}
+
+.aulya-lock-card h3 {
+  margin: 0;
+  font-family: "Outfit", -apple-system, sans-serif;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.aulya-lock-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+  max-width: 420px;
+}
+
+.aulya-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mini-pill-lock {
+  background: rgba(6, 36, 78, 0.08);
+  color: #0b346e;
+  border: 1px solid rgba(6, 36, 78, 0.12);
+}
+
+[data-theme="dark"] .mini-pill-lock {
+  background: rgba(46, 230, 155, 0.14);
+  color: #5cf5b4;
+  border-color: rgba(46, 230, 155, 0.25);
+}
+
+/* Unified Aulya Auth & License Modal */
+.aulya-auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(4, 18, 39, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.aulya-auth-backdrop[hidden] {
+  display: none !important;
+}
+
+.aulya-auth-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #071e3d;
+  border: 1px solid rgba(6, 36, 78, 0.12);
+  box-shadow: 0 28px 72px -18px rgba(4, 18, 39, 0.55);
+}
+
+[data-theme="dark"] .aulya-auth-sheet {
+  background: #0a1d3b;
+  color: #f0f6ff;
+  border-color: rgba(148, 197, 255, 0.18);
+}
+
+.aulya-auth-head {
+  position: relative;
+  padding: 20px 22px 18px;
+  background: linear-gradient(135deg, #06244e 0%, #0b356e 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.aulya-auth-head-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #06244e;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
+}
+
+.aulya-auth-head-icon img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.aulya-auth-head-title {
+  margin: 0;
+  font-family: "Outfit", -apple-system, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.aulya-auth-head-sub {
+  display: block;
+  font-size: 12px;
+  color: rgba(214, 236, 255, 0.8);
+  margin-top: 2px;
+}
+
+.aulya-auth-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.aulya-auth-close:hover {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+.aulya-auth-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aulya-auth-reason {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #edf6ff;
+  border: 1px solid #cce2fc;
+  color: #0b3d7a;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .aulya-auth-reason {
+  background: rgba(56, 182, 255, 0.14);
+  border-color: rgba(56, 182, 255, 0.28);
+  color: #bae6fd;
+}
+
+.aulya-auth-intro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #526a85;
+}
+
+[data-theme="dark"] .aulya-auth-intro {
+  color: #9bb6d6;
+}
+
+.aulya-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.aulya-auth-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #465e7a;
+}
+
+[data-theme="dark"] .aulya-auth-field label {
+  color: #9bb6d6;
+}
+
+.aulya-auth-input {
+  width: 100%;
+  height: 41px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(6, 36, 78, 0.16);
+  background: #f8fbff;
+  color: #071e3d;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-theme="dark"] .aulya-auth-input {
+  background: #0f2547;
+  border-color: rgba(148, 197, 255, 0.22);
+  color: #f0f6ff;
+}
+
+.aulya-auth-input:focus {
+  border-color: #00b89c;
+  box-shadow: 0 0 0 3px rgba(0, 201, 167, 0.16);
+}
+
+.aulya-google-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(6, 36, 78, 0.16);
+  background: #ffffff;
+  color: #071e3d;
+  font-family: "Outfit", -apple-system, sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(6, 36, 78, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.aulya-google-btn:hover {
+  background: #f4f8fc;
+  box-shadow: 0 6px 16px -6px rgba(6, 36, 78, 0.2);
+}
+
+.aulya-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: #7890aa;
+}
+
+.aulya-auth-divider::before,
+.aulya-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(6, 36, 78, 0.10);
+}
+
+[data-theme="dark"] .aulya-auth-divider::before,
+[data-theme="dark"] .aulya-auth-divider::after {
+  background: rgba(148, 197, 255, 0.14);
+}
+
+.aulya-email-submit {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #06244e 0%, #0d3a78 100%);
+  color: #ffffff;
+  font-family: "Outfit", -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+[data-theme="dark"] .aulya-email-submit {
+  background: linear-gradient(135deg, #00c9a7 0%, #24e4bc 100%);
+  color: #06244e;
+}
+
+.aulya-email-submit:hover {
+  filter: brightness(1.06);
+}
+
+.aulya-auth-status {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: none;
+}
+
+.aulya-auth-status.is-error {
+  display: block;
+  background: rgba(217, 45, 32, 0.10);
+  color: #b42318;
+  border: 1px solid rgba(217, 45, 32, 0.22);
+}
+
+[data-theme="dark"] .aulya-auth-status.is-error {
+  color: #fca5a5;
+}
+
+.aulya-auth-status.is-info {
+  display: block;
+  background: rgba(13, 150, 104, 0.12);
+  color: #0a7a54;
+  border: 1px solid rgba(13, 150, 104, 0.24);
+}
+
+[data-theme="dark"] .aulya-auth-status.is-info {
+  color: #5cf5b4;
+}
+
+.aulya-auth-footer {
+  padding-top: 10px;
+  border-top: 1px solid rgba(6, 36, 78, 0.08);
+  text-align: center;
+  font-size: 12.5px;
+  color: #526a85;
+}
+
+[data-theme="dark"] .aulya-auth-footer {
+  border-top-color: rgba(148, 197, 255, 0.12);
+  color: #9bb6d6;
+}
+
+.aulya-auth-footer a {
+  color: #0072e5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .aulya-auth-footer a {
+  color: #38b6ff;
+}
+
+.aulya-auth-footer a:hover {
+  text-decoration: underline;
+}
