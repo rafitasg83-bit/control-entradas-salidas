@@ -1,6 +1,6 @@
-# Control de Entradas y Salidas Escolares
+# Aulya Pass · Control de Entradas y Salidas Escolares
 
-Aplicación web con estética estilo **Apple (macOS / iPadOS)** pensada para tablets en recepción/conserjería de colegios, con soporte **multi-colegio** donde cada centro guarda sus registros y firmas en su propia carpeta de **Google Drive**.
+Aplicación web del **Ecosistema Aulya** con estética estilo **Apple (macOS / iPadOS)** pensada para tablets en recepción/conserjería de colegios, con soporte **multi-colegio** donde cada centro guarda sus registros y firmas en su propia carpeta de **Google Drive**.
 
 **URL pública (GitHub Pages):** https://rafitasg83-bit.github.io/control-entradas-salidas/
 

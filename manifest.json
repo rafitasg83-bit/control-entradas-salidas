@@ -1,7 +1,7 @@
 {
-  "name": "Control de Entradas y Salidas",
-  "short_name": "Entradas y Salidas",
-  "description": "Control escolar de entradas y salidas con firma táctil, DNI/NIE y Google Drive.",
+  "name": "Aulya Pass · Control de Entradas y Salidas",
+  "short_name": "Aulya Pass",
+  "description": "Aulya Pass: control escolar de entradas y salidas con firma táctil, DNI/NIE y Google Drive.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
