@@ -32,22 +32,10 @@
     }
   };
 
-  function extractDriveFolderId(raw) {
-    const val = String(raw || '').trim();
-    if (!val) return '';
-    const folderMatch = val.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
-    if (folderMatch) return folderMatch[1];
-    const idParam = val.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
-    if (idParam) return idParam[1];
-    if (/^[a-zA-Z0-9_-]{10,}$/.test(val)) return val;
-    return '';
-  }
-
   function buildAppsScriptCode() {
-    const folderId = state.settings.driveFolderId || 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
     const school = (state.settings.schoolName && state.settings.schoolName !== 'Control Escolar' ? state.settings.schoolName : 'Aulya Pass').replace(/'/g, "\\'");
     return `// Conector Google Drive - ${school}
-const FOLDER_ID = '${folderId}';
+const FOLDER_ID = 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
 const SHEET_NAME = 'Registro de Entradas y Salidas - ${school}';
 const SIGNATURES_FOLDER_NAME = 'Firmas';
 const HEADERS = [
@@ -184,7 +172,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       schoolName: 'Aulya Pass',
       stages: ['infantil', 'primaria'],
       lines: 2,
-      driveFolderId: '',
       scriptUrl: '',
       pinEnabled: true,
       privacyMode: true,
@@ -307,10 +294,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     settingsStagesGroup: $('settingsStagesGroup'),
     settingsLinesGroup: $('settingsLinesGroup'),
     btnCopySchoolShareLink: $('btnCopySchoolShareLink'),
-    inputDriveFolder: $('inputDriveFolder'),
-    btnSaveDriveFolder: $('btnSaveDriveFolder'),
-    driveFolderOpenLink: $('driveFolderOpenLink'),
-    driveFolderParsedMsg: $('driveFolderParsedMsg'),
     inputScriptUrl: $('inputScriptUrl'),
     btnSaveAndTestDrive: $('btnSaveAndTestDrive'),
     btnSyncPending: $('btnSyncPending'),
@@ -2070,18 +2053,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   }
 
   function refreshSettingsDriveSnippetUI() {
-    const id = state.settings.driveFolderId || '';
     dom.appsScriptSnippet.textContent = buildAppsScriptCode();
-    if (id) {
-      dom.driveFolderOpenLink.href = `https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
-      dom.driveFolderOpenLink.hidden = false;
-      dom.driveFolderParsedMsg.textContent = `ID de carpeta configurado: ${id}`;
-      dom.driveFolderParsedMsg.style.color = 'var(--accent-green-text)';
-    } else {
-      dom.driveFolderOpenLink.hidden = true;
-      dom.driveFolderParsedMsg.textContent = 'Sin carpeta configurada todavía. Pega el enlace de Drive de este colegio.';
-      dom.driveFolderParsedMsg.style.color = 'var(--text-tertiary)';
-    }
   }
 
   function syncSettingsSchoolControlsUI() {
@@ -2129,9 +2101,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if ([1, 2, 3, 4].includes(Number(payload.lines))) {
         state.settings.lines = Number(payload.lines);
       }
-      if (typeof payload.driveFolderId === 'string') {
-        state.settings.driveFolderId = extractDriveFolderId(payload.driveFolderId);
-      }
       if (typeof payload.scriptUrl === 'string') {
         state.settings.scriptUrl = payload.scriptUrl.trim();
       }
@@ -2159,7 +2128,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   function openSettingsModal() {
     requirePinThen(() => {
       dom.inputSchoolName.value = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
-      dom.inputDriveFolder.value = state.settings.driveFolderId || '';
       dom.inputScriptUrl.value = state.settings.scriptUrl || '';
       dom.togglePinEnabled.checked = Boolean(state.settings.pinEnabled);
       dom.togglePrivacyMode.checked = Boolean(state.settings.privacyMode);
@@ -2387,7 +2355,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         schoolName: state.settings.schoolName,
         stages: state.settings.stages,
         lines: state.settings.lines,
-        driveFolderId: state.settings.driveFolderId,
         scriptUrl: state.settings.scriptUrl,
         lateAlertEnabled: state.settings.lateAlertEnabled !== false,
         lateCutoff: getLateCutoff(),
@@ -2401,28 +2368,6 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       } catch {
         prompt('Copia este enlace para configurar otra tablet del colegio:', shareUrl);
       }
-    });
-
-    dom.btnSaveDriveFolder.addEventListener('click', () => {
-      const raw = dom.inputDriveFolder.value.trim();
-      if (!raw) {
-        state.settings.driveFolderId = '';
-        saveSettings();
-        refreshSettingsDriveSnippetUI();
-        showToast('Carpeta de Drive eliminada');
-        return;
-      }
-      const extracted = extractDriveFolderId(raw);
-      if (!extracted) {
-        dom.driveFolderParsedMsg.textContent = 'No se reconoce un enlace o ID de carpeta de Google Drive válido.';
-        dom.driveFolderParsedMsg.style.color = 'var(--accent-red-text)';
-        return;
-      }
-      state.settings.driveFolderId = extracted;
-      dom.inputDriveFolder.value = extracted;
-      saveSettings();
-      refreshSettingsDriveSnippetUI();
-      showToast('Carpeta de Drive guardada · Code.gs actualizado');
     });
 
     // Settings Security Toggles & PIN Change

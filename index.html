@@ -551,27 +551,13 @@
           </div>
         </div>
 
-        <!-- Google Drive (editable por colegio) -->
+        <!-- Google Drive (opcional, vía Apps Script) -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Carpeta de Google Drive del colegio</h3>
+          <h3 class="settings-group-title">Google Drive (opcional)</h3>
           <div class="settings-card">
-            <div class="field">
-              <label class="field-label" for="inputDriveFolder">
-                <span>Enlace o ID de la carpeta de Drive</span>
-                <a id="driveFolderOpenLink" class="drive-folder-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir carpeta ↗</a>
-              </label>
-              <div class="inline-actions">
-                <input
-                  id="inputDriveFolder"
-                  type="text"
-                  class="input"
-                  style="height: 40px; flex: 1;"
-                  placeholder="Pega el enlace https://drive.google.com/drive/folders/… o su ID"
-                />
-                <button id="btnSaveDriveFolder" type="button" class="btn-secondary" style="height: 40px;">Guardar</button>
-              </div>
-              <span id="driveFolderParsedMsg" style="font-size: 11.5px; color: var(--text-tertiary);"></span>
-            </div>
+            <p style="margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45;">
+              Si no conectas Google Drive, la app funciona igual y guarda todo en esta tablet (con exportación a Excel/CSV). Si quieres copia automática en la nube, conecta el script de este colegio:
+            </p>
 
             <div class="field">
               <label class="field-label" for="inputScriptUrl">
@@ -600,9 +586,9 @@
               </summary>
               <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
                 <ol class="steps-list">
-                  <li>Crea una carpeta en el Google Drive del colegio y pega su enlace arriba.</li>
-                  <li>Abre <a class="drive-folder-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> y pulsa <strong>Nuevo proyecto</strong>.</li>
-                  <li>Pulsa <strong>Copiar código Code.gs</strong> (se genera automáticamente con el ID de tu carpeta) y pégalo en el editor.</li>
+                  <li>Crea una carpeta en el Google Drive del colegio y copia su <strong>ID</strong> (el texto al final del enlace después de <code>/folders/</code>).</li>
+                  <li>Abre <a class="drive-folder-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> con la cuenta del colegio y pulsa <strong>Nuevo proyecto</strong>.</li>
+                  <li>Pulsa <strong>Copiar código Code.gs</strong>, pégalo en el editor y sustituye <code>PEGA_AQUI_EL_ID_DE_TU_CARPETA</code> por el ID de tu carpeta.</li>
                   <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (<em>Ejecutar como: Yo</em> · <em>Acceso: Cualquier usuario</em>) y pega la URL <code>/exec</code> arriba.</li>
                 </ol>
                 <div class="inline-actions">
