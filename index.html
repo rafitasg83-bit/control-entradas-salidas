@@ -11,6 +11,8 @@
   <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)" />
   <title>Control de Entradas y Salidas — Gestión Escolar</title>
   <meta name="description" content="Aplicación profesional de control de entradas y salidas del alumnado con registro automático de fecha y hora, historial filtrable, exportación a Excel y sincronización con Google Drive." />
+  <meta name="author" content="Rafael Sánchez Guzmán" />
+  <meta name="copyright" content="© 2026 Rafael Sánchez Guzmán. Todos los derechos reservados." />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -469,6 +471,12 @@
         </div>
       </div>
     </section>
+
+    <footer class="app-footer">
+      <span>© 2026 <strong>Rafael Sánchez Guzmán</strong> · Todos los derechos reservados</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <button id="btnOpenLegal" type="button" class="footer-link">Aviso legal y autoría</button>
+    </footer>
   </main>
 
   <!-- ================================================================
@@ -716,6 +724,38 @@
             <line x1="12" x2="18" y1="9" y2="15"/>
           </svg>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: AVISO LEGAL Y AUTORÍA
+       ================================================================ -->
+  <div id="legalModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="legalModalTitle" class="modal-title">Aviso legal y autoría</h2>
+        <button id="btnCloseLegal" type="button" class="icon-btn" aria-label="Cerrar aviso legal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="legal-box">
+          <strong class="legal-box-title">Control de Entradas y Salidas · Ecosistema Aulya</strong>
+          <span class="legal-box-sub">© 2026 <strong>Rafael Sánchez Guzmán</strong>. Todos los derechos reservados.</span>
+        </div>
+        <p class="legal-text">
+          La presente aplicación, incluyendo su diseño, estructura, código fuente, iconos, interfaz y scripts de integración, es creación y titularidad exclusiva de <strong>Rafael Sánchez Guzmán</strong>, protegida conforme al Real Decreto Legislativo 1/1996, de 12 de abril (Ley de Propiedad Intelectual) y normativa internacional aplicable.
+        </p>
+        <p class="legal-text">
+          Queda expresamente prohibida su reproducción, distribución, comunicación pública, transformación o explotación total o parcial sin la autorización previa y por escrito del titular de los derechos.
+        </p>
+        <p class="legal-text">
+          <strong>Protección de datos:</strong> Los registros y firmas se almacenan únicamente en el dispositivo y/o en la carpeta de Google Drive configurada por cada centro educativo, que actúa como único responsable del tratamiento conforme al RGPD y la LOPDGDD.
+        </p>
       </div>
     </div>
   </div>

@@ -1,5 +1,6 @@
 /* ==========================================================================
    Control de Entradas y Salidas — Lógica de Aplicación + Sincronización Drive
+   © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
    ========================================================================== */
 
 (() => {
@@ -2250,6 +2251,20 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if (e.target === dom.settingsModal) closeSettingsModal();
     });
 
+    // Legal authorship modal
+    const legalModal = document.getElementById('legalModal');
+    const btnOpenLegal = document.getElementById('btnOpenLegal');
+    const btnCloseLegal = document.getElementById('btnCloseLegal');
+    const openLegalModal = () => { if (legalModal) legalModal.hidden = false; };
+    const closeLegalModal = () => { if (legalModal) legalModal.hidden = true; };
+    if (btnOpenLegal) btnOpenLegal.addEventListener('click', openLegalModal);
+    if (btnCloseLegal) btnCloseLegal.addEventListener('click', closeLegalModal);
+    if (legalModal) {
+      legalModal.addEventListener('click', (e) => {
+        if (e.target === legalModal) closeLegalModal();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (!dom.pinModal.hidden) {
         if (/^\d$/.test(e.key)) {
@@ -2264,7 +2279,8 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         return;
       }
       if (e.key === 'Escape') {
-        if (!dom.signatureModal.hidden) closeSignatureModal();
+        if (legalModal && !legalModal.hidden) closeLegalModal();
+        else if (!dom.signatureModal.hidden) closeSignatureModal();
         else if (!dom.settingsModal.hidden) closeSettingsModal();
       }
     });

@@ -1,5 +1,6 @@
 /* ==========================================================================
    Control de Entradas y Salidas — Apple HIG Inspired Design System
+   © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
    ========================================================================== */
 
 :root {
@@ -2128,5 +2129,78 @@ button {
     grid-column: 1 / -1;
   }
 }
+
+/* ==========================================================================
+   Footer & Legal Authorship Modal
+   ========================================================================== */
+.app-footer {
+  margin-top: 24px;
+  padding: 14px 12px 6px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.app-footer strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.footer-dot {
+  opacity: 0.55;
+}
+
+.footer-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-blue);
+  cursor: pointer;
+}
+
+.footer-link:hover {
+  text-decoration: underline;
+}
+
+.legal-box {
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.legal-box-title {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.legal-box-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.legal-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.legal-text strong {
+  color: var(--text-primary);
+}
+
 
 

@@ -17,3 +17,6 @@ Aplicación web con estética estilo **Apple (macOS / iPadOS)** pensada para tab
 3. Crea una carpeta en el Google Drive del colegio, pega su enlace en *Ajustes → Carpeta de Google Drive* y pulsa **Guardar**.
 4. Pulsa **Copiar código Code.gs**, pégalo en [script.google.com](https://script.google.com) (*Nuevo proyecto*) e impleméntalo como **Aplicación web** (*Ejecutar como: Yo* · *Acceso: Cualquier usuario*).
 5. Pega la URL `/exec` resultante en *Ajustes* y pulsa **Conectar y probar**.
+
+## Autoría y propiedad intelectual
+© 2026 **Rafael Sánchez Guzmán** (Ecosistema Aulya). Todos los derechos reservados. Consulta el archivo [LICENSE](./LICENSE) para más información.
