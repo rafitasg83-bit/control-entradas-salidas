@@ -368,6 +368,19 @@
         </button>
       </div>
 
+      <!-- Monthly Late Arrivals Alert Banner -->
+      <div id="lateSummaryBanner" class="late-summary-banner" hidden>
+        <div class="late-summary-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <path d="M12 9v4"/>
+            <path d="M12 17h.01"/>
+          </svg>
+          <span id="lateSummaryTitle">Alumnos con aviso por retrasos este mes</span>
+        </div>
+        <div id="lateSummaryChips" class="late-summary-chips"></div>
+      </div>
+
       <!-- KPI Summary Strip -->
       <div class="stats-strip">
         <div class="stat-tile">
@@ -642,6 +655,34 @@
           </div>
         </div>
 
+        <!-- Control de retrasos -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">Control de retrasos</h3>
+          <div class="settings-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Aviso por acumulación de retrasos</span>
+                <span class="toggle-desc">Muestra una alerta al registrar una entrada tardía cuando un alumno/a supera el límite mensual.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="toggleLateAlertEnabled" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="late-settings-grid">
+              <div class="field">
+                <label class="field-label" for="inputLateCutoff">Entradas más tarde de</label>
+                <input id="inputLateCutoff" type="time" class="input" style="height: 40px;" value="09:10" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inputLateLimit">Avisar al superar (al mes)</label>
+                <input id="inputLateLimit" type="number" min="1" max="31" class="input" style="height: 40px;" value="5" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Datos -->
         <div class="settings-group">
           <h3 class="settings-group-title">Datos y copias de seguridad</h3>
@@ -759,6 +800,32 @@
           <strong>Protección de datos:</strong> Los registros y firmas se almacenan únicamente en el dispositivo y/o en la carpeta de Google Drive configurada por cada centro educativo, que actúa como único responsable del tratamiento conforme al RGPD y la LOPDGDD.
         </p>
       </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL SHEET: AVISO POR ACUMULACIÓN DE RETRASOS
+       ================================================================ -->
+  <div id="lateAlertModal" class="modal-backdrop" hidden role="alertdialog" aria-modal="true" aria-labelledby="lateAlertTitle">
+    <div class="late-alert-sheet">
+      <div class="late-alert-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+          <path d="M12 9v4"/>
+          <path d="M12 17h.01"/>
+        </svg>
+      </div>
+      <h2 id="lateAlertTitle" class="late-alert-title">Aviso por acumulación de retrasos</h2>
+      <p id="lateAlertDesc" class="late-alert-desc"></p>
+
+      <div class="late-alert-dates">
+        <p id="lateAlertDatesTitle" class="late-alert-dates-title">Entradas tardías este mes</p>
+        <div id="lateAlertDatesGrid" class="late-dates-grid"></div>
+      </div>
+
+      <button id="btnAckLateAlert" type="button" class="btn-primary" style="background: var(--accent-red); box-shadow: 0 4px 14px rgba(255, 59, 48, 0.25);">
+        Entendido
+      </button>
     </div>
   </div>
 

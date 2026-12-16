@@ -188,7 +188,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       scriptUrl: '',
       pinEnabled: true,
       privacyMode: true,
-      pin: '1234'
+      pin: '1234',
+      lateAlertEnabled: true,
+      lateCutoff: '09:10',
+      lateMonthlyLimit: 5
     },
     adminUnlocked: false,
     filters: {
@@ -273,6 +276,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
     demoBanner: $('demoBanner'),
     btnClearDemo: $('btnClearDemo'),
+    lateSummaryBanner: $('lateSummaryBanner'),
+    lateSummaryTitle: $('lateSummaryTitle'),
+    lateSummaryChips: $('lateSummaryChips'),
     statTotal: $('statTotal'),
     statEntradas: $('statEntradas'),
     statSalidas: $('statSalidas'),
@@ -318,6 +324,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     inputConfirmPin: $('inputConfirmPin'),
     btnSavePin: $('btnSavePin'),
     pinChangeMsg: $('pinChangeMsg'),
+    toggleLateAlertEnabled: $('toggleLateAlertEnabled'),
+    inputLateCutoff: $('inputLateCutoff'),
+    inputLateLimit: $('inputLateLimit'),
     btnSettingsExportCsv: $('btnSettingsExportCsv'),
     btnExportJson: $('btnExportJson'),
     btnResetAllData: $('btnResetAllData'),
@@ -335,6 +344,12 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     pinKeypad: $('pinKeypad'),
     btnCancelPin: $('btnCancelPin'),
     btnBackspacePin: $('btnBackspacePin'),
+
+    lateAlertModal: $('lateAlertModal'),
+    lateAlertDesc: $('lateAlertDesc'),
+    lateAlertDatesTitle: $('lateAlertDatesTitle'),
+    lateAlertDatesGrid: $('lateAlertDatesGrid'),
+    btnAckLateAlert: $('btnAckLateAlert'),
 
     toast: $('toast')
   };
@@ -1267,8 +1282,13 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
     state.records.unshift(record);
     saveRecords();
-    showConfirmation(record);
+    const lateWarning = evaluateLateAlertForRecord(record);
+    showConfirmation(record, lateWarning);
     renderAll();
+
+    if (lateWarning) {
+      openLateAlertModal(record, lateWarning);
+    }
 
     // Sincronizar en segundo plano si Google Drive está configurado
     if (isDriveConnected()) {
@@ -1276,13 +1296,93 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       const syncEl = document.getElementById('receiptSyncStatus');
       if (syncEl) {
         syncEl.textContent = ok
-          ? 'Guardado en Google Drive (App/)'
+          ? 'Guardado en Google Drive'
           : 'Guardado en local (pendiente de Drive)';
       }
     }
   }
 
-  function showConfirmation(record) {
+  // ========================================================================
+  // Control de Retrasos Mensuales (> 09:10 y > 5 al mes)
+  // ========================================================================
+  function normalizeStudentKey(name) {
+    return String(name || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function getLateCutoff() {
+    const val = String(state.settings.lateCutoff || '09:10').trim();
+    return /^\d{2}:\d{2}$/.test(val) ? val : '09:10';
+  }
+
+  function getLateMonthlyLimit() {
+    const n = parseInt(state.settings.lateMonthlyLimit, 10);
+    return Number.isFinite(n) && n >= 1 ? n : 5;
+  }
+
+  function isLateEntry(record) {
+    if (!record || record.type !== 'entrada') return false;
+    const hhmm = String(record.time || '').slice(0, 5);
+    return /^\d{2}:\d{2}$/.test(hhmm) && hhmm > getLateCutoff();
+  }
+
+  function getMonthlyLateEntriesForStudent(studentName, yearMonth) {
+    const key = normalizeStudentKey(studentName);
+    if (!key || !yearMonth) return [];
+    return state.records
+      .filter(
+        (r) =>
+          String(r.date || '').slice(0, 7) === yearMonth &&
+          normalizeStudentKey(r.student) === key &&
+          isLateEntry(r)
+      )
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  }
+
+  function evaluateLateAlertForRecord(record) {
+    if (state.settings.lateAlertEnabled === false) return null;
+    if (!isLateEntry(record)) return null;
+    const yearMonth = String(record.date || '').slice(0, 7);
+    const entries = getMonthlyLateEntriesForStudent(record.student, yearMonth);
+    const limit = getLateMonthlyLimit();
+    if (entries.length > limit) {
+      return {
+        count: entries.length,
+        limit,
+        cutoff: getLateCutoff(),
+        entries
+      };
+    }
+    return null;
+  }
+
+  function openLateAlertModal(record, lateInfo) {
+    clearReceiptAutoReset();
+    dom.lateAlertDesc.innerHTML =
+      `<strong>${escapeHtml(record.student)}</strong> (${escapeHtml(record.course)}) acumula ` +
+      `<strong>${lateInfo.count} entradas después de las ${escapeHtml(lateInfo.cutoff)}</strong> este mes ` +
+      `(el límite es de ${lateInfo.limit} al mes).`;
+    dom.lateAlertDatesTitle.textContent = `Entradas después de las ${lateInfo.cutoff} este mes (${lateInfo.count})`;
+    dom.lateAlertDatesGrid.innerHTML = lateInfo.entries
+      .map(
+        (e) => `<span class="late-date-pill">${escapeHtml(formatDisplayDate(e.date))} · ${escapeHtml(e.time.slice(0, 5))}</span>`
+      )
+      .join('');
+    dom.lateAlertModal.hidden = false;
+  }
+
+  function closeLateAlertModal() {
+    dom.lateAlertModal.hidden = true;
+    if (!dom.confirmationView.hidden) {
+      startReceiptAutoReset();
+    }
+  }
+
+  function showConfirmation(record, lateWarning = null) {
     const isEntrada = record.type === 'entrada';
     dom.entryForm.hidden = true;
     dom.confirmationView.hidden = false;
@@ -1307,21 +1407,36 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       ['Almacenamiento', `<span id="receiptSyncStatus">${syncText}</span>`]
     ];
 
+    const lateBannerHtml = lateWarning
+      ? `<div class="receipt-late-banner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <path d="M12 9v4"/><path d="M12 17h.01"/>
+          </svg>
+          <span>Aviso: este alumno/a suma <strong>${lateWarning.count} entradas después de las ${escapeHtml(lateWarning.cutoff)}</strong> este mes (límite: ${lateWarning.limit}).</span>
+        </div>`
+      : '';
+
     const sigHtml = record.signatureDataUrl
       ? `<div class="receipt-signature-box"><img src="${record.signatureDataUrl}" alt="Firma registrada" /></div>`
       : '';
 
-    dom.confirmReceipt.innerHTML = rows
-      .map(
-        ([k, v]) => `
+    dom.confirmReceipt.innerHTML =
+      lateBannerHtml +
+      rows
+        .map(
+          ([k, v]) => `
         <div class="receipt-row">
           <span class="receipt-key">${escapeHtml(k)}</span>
           <span class="receipt-val">${k === 'Almacenamiento' ? v : escapeHtml(v)}</span>
         </div>`
-      )
-      .join('') + sigHtml;
+        )
+        .join('') +
+      sigHtml;
 
-    startReceiptAutoReset();
+    if (!lateWarning) {
+      startReceiptAutoReset();
+    }
   }
 
   let autoResetInterval = null;
@@ -1500,9 +1615,65 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.signatureModal.hidden = true;
   }
 
+  function renderMonthlyLateSummary() {
+    if (state.settings.lateAlertEnabled === false) {
+      dom.lateSummaryBanner.hidden = true;
+      return;
+    }
+    const currentYM = toLocalISODate(new Date()).slice(0, 7);
+    const limit = getLateMonthlyLimit();
+    const cutoff = getLateCutoff();
+    const counts = new Map();
+
+    for (const r of state.records) {
+      if (String(r.date || '').slice(0, 7) !== currentYM || !isLateEntry(r)) continue;
+      const key = normalizeStudentKey(r.student);
+      if (!key) continue;
+      const prev = counts.get(key) || { student: r.student, course: r.course, count: 0 };
+      prev.count += 1;
+      counts.set(key, prev);
+    }
+
+    const flagged = Array.from(counts.values())
+      .filter((item) => item.count > limit)
+      .sort((a, b) => b.count - a.count);
+
+    if (flagged.length === 0) {
+      dom.lateSummaryBanner.hidden = true;
+      return;
+    }
+
+    dom.lateSummaryBanner.hidden = false;
+    dom.lateSummaryTitle.textContent =
+      `Aviso de retrasos este mes (más de ${limit} entradas después de las ${cutoff})`;
+    dom.lateSummaryChips.innerHTML = flagged
+      .map(
+        (item) => `
+        <button type="button" class="late-student-chip" data-filter-student="${escapeHtml(item.student)}" title="Filtrar registros de este alumno/a">
+          <span>${escapeHtml(item.student)}</span>
+          <span style="color: var(--text-secondary); font-size: 11.5px;">${escapeHtml(item.course)}</span>
+          <span class="late-chip-count">${item.count}</span>
+        </button>`
+      )
+      .join('');
+
+    dom.lateSummaryChips.querySelectorAll('[data-filter-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.filterStudent;
+        state.filters.search = name;
+        dom.filterSearch.value = name;
+        dom.btnClearSearch.hidden = false;
+        state.filters.type = 'entrada';
+        dom.filterType.value = 'entrada';
+        applyDatePreset('month');
+      });
+    });
+  }
+
   function renderHistory() {
     const hasDemo = state.records.some((r) => r.demo);
     dom.demoBanner.hidden = !hasDemo;
+    renderMonthlyLateSummary();
 
     const filtered = getFilteredRecords();
     const entradas = filtered.filter((r) => r.type === 'entrada').length;
@@ -1529,6 +1700,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.recordsTableBody.innerHTML = filtered
       .map((r) => {
         const isEntrada = r.type === 'entrada';
+        const lateTag = isLateEntry(r)
+          ? `<span class="badge-late" title="Entrada posterior a las ${escapeHtml(getLateCutoff())}">Retraso</span>`
+          : '';
         const syncHtml = r.synced
           ? `<span class="sync-icon is-synced" title="Sincronizado en Google Drive">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -1556,7 +1730,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
           <td>
             <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
               ${isEntrada ? 'Entrada' : 'Salida'}
-            </span>
+            </span>${lateTag}
           </td>
           <td class="cell-primary">${escapeHtml(r.student)}</td>
           <td><span class="badge badge-course">${escapeHtml(r.course)}</span></td>
@@ -1583,6 +1757,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.mobileRecordsList.innerHTML = filtered
       .map((r) => {
         const isEntrada = r.type === 'entrada';
+        const lateTag = isLateEntry(r) ? '<span class="badge-late">Retraso</span>' : '';
         const sigBtn = r.signatureDataUrl
           ? `<button type="button" class="sig-thumb-btn" data-view-sig="${escapeHtml(r.id)}" style="margin-top: 4px; width: fit-content;">
               <img class="sig-mini-preview" src="${r.signatureDataUrl}" alt="Firma" />
@@ -1592,9 +1767,11 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         return `
         <div class="mobile-record-card">
           <div class="mobile-record-top">
-            <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
-              ${isEntrada ? 'Entrada' : 'Salida'}
-            </span>
+            <div>
+              <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
+                ${isEntrada ? 'Entrada' : 'Salida'}
+              </span>${lateTag}
+            </div>
             <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;">
               ${escapeHtml(formatDisplayDate(r.date))} · ${escapeHtml(r.time.slice(0, 5))}
             </span>
@@ -1793,6 +1970,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       'Fecha',
       'Hora',
       'Movimiento',
+      'Retraso',
       'Alumno/a',
       'Curso',
       'Familiar',
@@ -1812,6 +1990,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
           formatDisplayDate(r.date),
           r.time,
           r.type === 'salida' ? 'Salida' : 'Entrada',
+          isLateEntry(r) ? 'Sí' : 'No',
           r.student,
           r.course,
           r.guardian,
@@ -1956,6 +2135,15 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if (typeof payload.scriptUrl === 'string') {
         state.settings.scriptUrl = payload.scriptUrl.trim();
       }
+      if (typeof payload.lateAlertEnabled === 'boolean') {
+        state.settings.lateAlertEnabled = payload.lateAlertEnabled;
+      }
+      if (typeof payload.lateCutoff === 'string' && /^\d{2}:\d{2}$/.test(payload.lateCutoff)) {
+        state.settings.lateCutoff = payload.lateCutoff;
+      }
+      if (Number.isFinite(Number(payload.lateMonthlyLimit)) && Number(payload.lateMonthlyLimit) >= 1) {
+        state.settings.lateMonthlyLimit = Number(payload.lateMonthlyLimit);
+      }
       saveSettings();
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -1975,6 +2163,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.inputScriptUrl.value = state.settings.scriptUrl || '';
       dom.togglePinEnabled.checked = Boolean(state.settings.pinEnabled);
       dom.togglePrivacyMode.checked = Boolean(state.settings.privacyMode);
+      dom.toggleLateAlertEnabled.checked = state.settings.lateAlertEnabled !== false;
+      dom.inputLateCutoff.value = getLateCutoff();
+      dom.inputLateLimit.value = String(getLateMonthlyLimit());
       dom.inputNewPin.value = '';
       dom.inputConfirmPin.value = '';
       dom.pinChangeMsg.textContent = '';
@@ -2197,7 +2388,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         stages: state.settings.stages,
         lines: state.settings.lines,
         driveFolderId: state.settings.driveFolderId,
-        scriptUrl: state.settings.scriptUrl
+        scriptUrl: state.settings.scriptUrl,
+        lateAlertEnabled: state.settings.lateAlertEnabled !== false,
+        lateCutoff: getLateCutoff(),
+        lateMonthlyLimit: getLateMonthlyLimit()
       };
       const baseUrl = window.location.href.split('#')[0];
       const shareUrl = `${baseUrl}#config=${encodeSchoolConfig(cfg)}`;
@@ -2246,6 +2440,35 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     });
     dom.btnSavePin.addEventListener('click', saveNewPin);
 
+    // Late Arrival Settings & Alert Modal
+    dom.toggleLateAlertEnabled.addEventListener('change', () => {
+      state.settings.lateAlertEnabled = dom.toggleLateAlertEnabled.checked;
+      saveSettings();
+      renderHistory();
+      showToast(state.settings.lateAlertEnabled ? 'Aviso de retrasos activado' : 'Aviso de retrasos desactivado');
+    });
+    dom.inputLateCutoff.addEventListener('change', () => {
+      const val = dom.inputLateCutoff.value.trim();
+      if (/^\d{2}:\d{2}$/.test(val)) {
+        state.settings.lateCutoff = val;
+        saveSettings();
+        renderHistory();
+        showToast(`Hora límite de entrada actualizada a ${val}`);
+      }
+    });
+    dom.inputLateLimit.addEventListener('change', () => {
+      const num = Math.max(1, Math.min(31, parseInt(dom.inputLateLimit.value, 10) || 5));
+      state.settings.lateMonthlyLimit = num;
+      dom.inputLateLimit.value = String(num);
+      saveSettings();
+      renderHistory();
+      showToast(`Aviso activado al superar ${num} retrasos/mes`);
+    });
+    dom.btnAckLateAlert.addEventListener('click', closeLateAlertModal);
+    dom.lateAlertModal.addEventListener('click', (e) => {
+      if (e.target === dom.lateAlertModal) closeLateAlertModal();
+    });
+
     // Settings modal
     dom.btnOpenDriveSettings.addEventListener('click', openSettingsModal);
     dom.btnOpenSettings.addEventListener('click', openSettingsModal);
@@ -2282,7 +2505,8 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         return;
       }
       if (e.key === 'Escape') {
-        if (legalModal && !legalModal.hidden) closeLegalModal();
+        if (!dom.lateAlertModal.hidden) closeLateAlertModal();
+        else if (legalModal && !legalModal.hidden) closeLegalModal();
         else if (!dom.signatureModal.hidden) closeSignatureModal();
         else if (!dom.settingsModal.hidden) closeSettingsModal();
       }
