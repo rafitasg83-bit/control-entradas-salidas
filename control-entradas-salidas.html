@@ -298,8 +298,8 @@ button {
 .segmented-nav-btn.is-active {
   color: #06244e;
   font-weight: 700;
-  background: #ffffff;
-  box-shadow: var(--shadow-pill);
+  background: linear-gradient(135deg, #00c9a7 0%, #24e4bc 100%);
+  box-shadow: 0 4px 14px -4px rgba(0, 201, 167, 0.55);
 }
 
 .nav-badge {
@@ -313,8 +313,8 @@ button {
 }
 
 .segmented-nav-btn.is-active .nav-badge {
-  background: rgba(13, 150, 104, 0.14);
-  color: #0a7a54;
+  background: rgba(6, 36, 78, 0.14);
+  color: #06244e;
 }
 
 .topbar-actions {
@@ -449,15 +449,37 @@ button {
   gap: 20px;
 }
 
-/* Live Clock Header */
+/* Live Clock Hero Card — Aulya Aqua-Mint Banner */
 .clock-header {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  padding: 8px 0 4px;
+  padding: 18px 20px 20px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ffffff 0%, #f4fcfb 58%, #ddf7f3 100%);
+  border: 1px solid rgba(0, 184, 169, 0.16);
+  box-shadow: var(--shadow-sm);
+}
+
+.clock-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: linear-gradient(90deg, rgba(0, 114, 229, 0.14) 0%, rgba(0, 201, 167, 0.65) 55%, rgba(46, 230, 184, 0.88) 100%);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .clock-header {
+  background: linear-gradient(120deg, #0a1d3b 0%, #0c2648 58%, #0c354c 100%);
+  border-color: rgba(46, 230, 155, 0.22);
 }
 
 .clock-date {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--text-secondary);
   letter-spacing: -0.005em;
   margin: 0 0 2px;
@@ -465,10 +487,10 @@ button {
 
 .clock-time {
   font-family: var(--font-display);
-  font-size: clamp(38px, 7vw, 52px);
+  font-size: clamp(36px, 6.5vw, 48px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.05;
+  line-height: 1.08;
   font-variant-numeric: tabular-nums;
   margin: 0;
   color: var(--text-primary);
@@ -480,21 +502,32 @@ button {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--text-tertiary);
+  font-weight: 500;
+  color: #0b8a61;
+  background: rgba(229, 250, 242, 0.9);
+  border: 1px solid rgba(11, 138, 97, 0.16);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+[data-theme="dark"] .clock-meta {
+  color: #2ee69b;
+  background: rgba(46, 230, 155, 0.14);
+  border-color: rgba(46, 230, 155, 0.24);
 }
 
 /* Main Surface Card */
 .card {
   background: var(--bg-surface);
-  border-radius: var(--radius-xl);
+  border-radius: 20px;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-md);
-  padding: 26px;
+  padding: 24px 26px;
 }
 
 .card-compact {
   padding: 18px 22px;
-  border-radius: var(--radius-lg);
+  border-radius: 18px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -505,22 +538,23 @@ button {
   gap: 10px;
   padding: 5px;
   background: var(--bg-surface-secondary);
-  border-radius: 15px;
-  margin-bottom: 24px;
+  border-radius: 16px;
+  margin-bottom: 22px;
 }
 
 .movement-option {
   position: relative;
   border: 1.5px solid transparent;
   background: transparent;
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 13px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-secondary);
   transition: all var(--duration-base) var(--ease-spring);
@@ -531,9 +565,9 @@ button {
 }
 
 .movement-option .movement-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   background: var(--bg-surface-tertiary);
@@ -542,27 +576,47 @@ button {
 }
 
 .movement-option[data-type="entrada"].is-selected {
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #ffffff 10%, #e7faf0 100%);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
-  border-color: rgba(52, 199, 89, 0.25);
+  border-color: #c2ecd5;
 }
 
 .movement-option[data-type="entrada"].is-selected .movement-icon {
-  background: var(--accent-green-soft);
-  color: var(--accent-green-text);
+  background: #d8f6e8;
+  color: #0b8a61;
 }
 
 .movement-option[data-type="salida"].is-selected {
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #ffffff 10%, #fef6dc 100%);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
-  border-color: rgba(255, 149, 0, 0.28);
+  border-color: #f6e2ac;
 }
 
 .movement-option[data-type="salida"].is-selected .movement-icon {
-  background: var(--accent-orange-soft);
-  color: var(--accent-orange-text);
+  background: #fdeec4;
+  color: #b5680b;
+}
+
+[data-theme="dark"] .movement-option[data-type="entrada"].is-selected {
+  background: linear-gradient(180deg, #0a1d3b 10%, rgba(16, 185, 129, 0.20) 100%);
+  border-color: rgba(46, 230, 155, 0.32);
+}
+
+[data-theme="dark"] .movement-option[data-type="entrada"].is-selected .movement-icon {
+  background: rgba(46, 230, 155, 0.18);
+  color: #4eeab0;
+}
+
+[data-theme="dark"] .movement-option[data-type="salida"].is-selected {
+  background: linear-gradient(180deg, #0a1d3b 10%, rgba(245, 158, 11, 0.20) 100%);
+  border-color: rgba(251, 191, 36, 0.32);
+}
+
+[data-theme="dark"] .movement-option[data-type="salida"].is-selected .movement-icon {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
 }
 
 /* Form Layout */
@@ -1117,15 +1171,28 @@ button {
 }
 
 .page-title {
-  font-size: 28px;
+  font-family: var(--font-display);
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   margin: 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-title::before {
+  content: "";
+  width: 4px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #00c9a7 0%, #17d9b4 100%);
+  flex-shrink: 0;
 }
 
 .page-subtitle {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--text-secondary);
   margin: 0;
 }
@@ -1136,7 +1203,7 @@ button {
   gap: 8px;
 }
 
-/* KPI Strip */
+/* KPI Strip — Aulya 4 Pastel Cards */
 .stats-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1147,19 +1214,60 @@ button {
 .stat-tile {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 18px;
   padding: 15px 18px;
   box-shadow: var(--shadow-xs);
 }
 
+.stat-tile:nth-child(4n+1) {
+  background: linear-gradient(180deg, #ffffff 10%, #e9f3ff 100%);
+  border-color: #c9e1fc;
+}
+
+.stat-tile:nth-child(4n+2) {
+  background: linear-gradient(180deg, #ffffff 10%, #e7faf0 100%);
+  border-color: #c8eed9;
+}
+
+.stat-tile:nth-child(4n+3) {
+  background: linear-gradient(180deg, #ffffff 10%, #fef6dc 100%);
+  border-color: #f6e2ac;
+}
+
+.stat-tile:nth-child(4n+4) {
+  background: linear-gradient(180deg, #ffffff 10%, #fdeaf0 100%);
+  border-color: #f6cedc;
+}
+
+[data-theme="dark"] .stat-tile:nth-child(4n+1) {
+  background: linear-gradient(180deg, #0a1d3b 15%, rgba(56, 182, 255, 0.16) 100%);
+  border-color: rgba(56, 182, 255, 0.25);
+}
+
+[data-theme="dark"] .stat-tile:nth-child(4n+2) {
+  background: linear-gradient(180deg, #0a1d3b 15%, rgba(16, 185, 129, 0.16) 100%);
+  border-color: rgba(46, 230, 155, 0.24);
+}
+
+[data-theme="dark"] .stat-tile:nth-child(4n+3) {
+  background: linear-gradient(180deg, #0a1d3b 15%, rgba(245, 158, 11, 0.16) 100%);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+[data-theme="dark"] .stat-tile:nth-child(4n+4) {
+  background: linear-gradient(180deg, #0a1d3b 15%, rgba(244, 63, 94, 0.16) 100%);
+  border-color: rgba(251, 113, 133, 0.25);
+}
+
 .stat-label {
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 4px;
 }
 
 .stat-value {
+  font-family: var(--font-display);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.03em;
