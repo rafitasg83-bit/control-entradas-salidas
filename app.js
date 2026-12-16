@@ -1521,7 +1521,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   }
 
   function getFilteredRecords() {
-    const q = state.filters.search.trim().toLowerCase();
+    const q = normalizeStudentKey(state.filters.search);
     const { course, type, dateFrom, dateTo } = state.filters;
 
     return state.records.filter((r) => {
@@ -1530,7 +1530,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if (dateFrom && r.date < dateFrom) return false;
       if (dateTo && r.date > dateTo) return false;
       if (q) {
-        const haystack = `${r.student} ${r.course} ${r.guardian} ${r.dni || ''} ${r.relationship} ${r.notes || ''}`.toLowerCase();
+        const haystack = normalizeStudentKey(`${r.student} ${r.course} ${r.guardian} ${r.dni || ''} ${r.relationship} ${r.notes || ''}`);
         if (!haystack.includes(q)) return false;
       }
       return true;
