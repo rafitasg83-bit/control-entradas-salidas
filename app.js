@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Control de Entradas y Salidas — Lógica de Aplicación + Sincronización Drive
+   Aulya Pass — Control de Entradas y Salidas + Sincronización Drive
    © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
    ========================================================================== */
 
@@ -45,7 +45,7 @@
 
   function buildAppsScriptCode() {
     const folderId = state.settings.driveFolderId || 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
-    const school = (state.settings.schoolName || 'Control Escolar').replace(/'/g, "\\'");
+    const school = (state.settings.schoolName && state.settings.schoolName !== 'Control Escolar' ? state.settings.schoolName : 'Aulya Pass').replace(/'/g, "\\'");
     return `// Conector Google Drive - ${school}
 const FOLDER_ID = '${folderId}';
 const SHEET_NAME = 'Registro de Entradas y Salidas - ${school}';
@@ -149,7 +149,7 @@ function doGet(e) {
   if (action === 'ping') return jsonResponse_({ ok: true, folderId: FOLDER_ID, sheet: SHEET_NAME });
   if (action === 'list') return jsonResponse_({ ok: true, records: getRecords_() });
   try {
-    return HtmlService.createHtmlOutputFromFile('Index').setTitle('Control de Entradas y Salidas').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    return HtmlService.createHtmlOutputFromFile('Index').setTitle('Aulya Pass · Entradas y Salidas').addMetaTag('viewport', 'width=device-width, initial-scale=1');
   } catch (err) {
     return jsonResponse_({ ok: true, message: 'Conector activo', records: getRecords_() });
   }
@@ -181,7 +181,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     relationship: 'Madre',
     records: [],
     settings: {
-      schoolName: 'Control Escolar',
+      schoolName: 'Aulya Pass',
       stages: ['infantil', 'primaria'],
       lines: 2,
       driveFolderId: '',
@@ -1635,7 +1635,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   }
 
   function renderAll() {
-    dom.schoolNameDisplay.textContent = state.settings.schoolName || 'Control Escolar';
+    const displayName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
+    dom.schoolNameDisplay.textContent = displayName;
+    const brandSub = document.getElementById('brandSubtitle');
+    if (brandSub) brandSub.textContent = displayName === 'Aulya Pass' ? 'Entradas y salidas' : 'Aulya Pass · Entradas y salidas';
     renderCourseFilterOptions();
     renderRecentToday();
     renderHistory();
@@ -1967,7 +1970,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
   function openSettingsModal() {
     requirePinThen(() => {
-      dom.inputSchoolName.value = state.settings.schoolName || 'Control Escolar';
+      dom.inputSchoolName.value = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
       dom.inputDriveFolder.value = state.settings.driveFolderId || '';
       dom.inputScriptUrl.value = state.settings.scriptUrl || '';
       dom.togglePinEnabled.checked = Boolean(state.settings.pinEnabled);
@@ -2286,7 +2289,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     });
 
     dom.btnSaveSchoolName.addEventListener('click', () => {
-      const name = dom.inputSchoolName.value.trim() || 'Control Escolar';
+      const name = dom.inputSchoolName.value.trim() || 'Aulya Pass';
       state.settings.schoolName = name;
       saveSettings();
       refreshSettingsDriveSnippetUI();
