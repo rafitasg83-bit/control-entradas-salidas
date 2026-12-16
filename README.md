@@ -2,7 +2,7 @@
 
 Aplicación web del **Ecosistema Aulya** con estética estilo **Apple (macOS / iPadOS)** pensada para tablets en recepción/conserjería de colegios, con soporte **multi-colegio** donde cada centro guarda sus registros y firmas en su propia carpeta de **Google Drive**.
 
-**URL pública (GitHub Pages):** https://rafitasg83-bit.github.io/control-entradas-salidas/
+**URL oficial:** https://pass.aulya.es
 
 ## Características principales
 - **Registro táctil para tablet**: fecha y hora automáticas, selector Entrada/Salida, cursos configurables por etapas (Infantil, Primaria, ESO, Bachillerato) y líneas (1 a 4), nombre del familiar, validación de **DNI / NIE** y **firma táctil** (dedo o Apple Pencil).
