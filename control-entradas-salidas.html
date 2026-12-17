@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Aulya Pass" />
   <meta name="theme-color" content="#06244E" />
   <title>Aulya Pass · Control de Entradas y Salidas</title>
@@ -153,10 +153,17 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  background-color: #06244e;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   font-family: var(--font-sans);
   font-size: 14.5px;
   line-height: 1.45;
@@ -165,6 +172,8 @@ body {
   background-image: var(--bg-wash);
   background-repeat: no-repeat;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0);
   transition: background-color var(--duration-base) var(--ease-apple),
               color var(--duration-base) var(--ease-apple);
 }
@@ -180,6 +189,7 @@ textarea {
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 [hidden] {
@@ -199,6 +209,7 @@ button {
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--topbar-border);
   box-shadow: 0 4px 20px -10px rgba(4, 18, 39, 0.45);
+  padding-top: env(safe-area-inset-top, 0);
 }
 
 .topbar-inner {
@@ -2552,6 +2563,7 @@ button {
 
 
 
+
 /* ==========================================================================
    Aulya Suite · Unified Demo Banner & Firebase Auth / License Modal
    © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
@@ -2562,10 +2574,12 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 14px;
+  gap: 10px 12px;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 14px;
   margin-bottom: 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: linear-gradient(90deg, #06244e 0%, #0b336b 68%, #0c446d 100%);
   border: 1px solid rgba(46, 230, 155, 0.28);
   color: #f0f7ff;
@@ -2578,7 +2592,7 @@ button {
   border-color: rgba(13, 150, 104, 0.24);
   color: inherit;
   box-shadow: none;
-  padding: 6px 14px;
+  padding: 7px 14px;
 }
 
 .aulya-demo-left {
@@ -2586,6 +2600,7 @@ button {
   align-items: center;
   gap: 9px;
   min-width: 0;
+  flex: 1 1 220px;
 }
 
 .aulya-demo-pill {
@@ -2597,11 +2612,12 @@ button {
   background: rgba(46, 230, 155, 0.18);
   border: 1px solid rgba(46, 230, 155, 0.35);
   color: #5cf5b4;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .aulya-demo-bar.is-unlocked .aulya-demo-pill {
@@ -2612,14 +2628,33 @@ button {
 
 .aulya-demo-text {
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.38;
+  min-width: 0;
 }
 
 .aulya-demo-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .aulya-demo-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .aulya-demo-left {
+    flex: none;
+    align-items: flex-start;
+  }
+  .aulya-demo-actions {
+    width: 100%;
+  }
+  .aulya-demo-actions > * {
+    flex: 1 1 auto;
+  }
 }
 
 .aulya-demo-btn-primary {
@@ -2894,15 +2929,19 @@ button {
 
 .aulya-auth-input {
   width: 100%;
-  height: 39px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid rgba(6, 36, 78, 0.16);
   background: #f8fbff;
   color: #071e3d;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .aulya-auth-input { font-size: 14px; height: 39px; }
 }
 
 [data-theme="dark"] .aulya-auth-input {

@@ -8,10 +8,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 14px;
+  gap: 10px 12px;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 14px;
   margin-bottom: 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: linear-gradient(90deg, #06244e 0%, #0b336b 68%, #0c446d 100%);
   border: 1px solid rgba(46, 230, 155, 0.28);
   color: #f0f7ff;
@@ -24,7 +26,7 @@
   border-color: rgba(13, 150, 104, 0.24);
   color: inherit;
   box-shadow: none;
-  padding: 6px 14px;
+  padding: 7px 14px;
 }
 
 .aulya-demo-left {
@@ -32,6 +34,7 @@
   align-items: center;
   gap: 9px;
   min-width: 0;
+  flex: 1 1 220px;
 }
 
 .aulya-demo-pill {
@@ -43,11 +46,12 @@
   background: rgba(46, 230, 155, 0.18);
   border: 1px solid rgba(46, 230, 155, 0.35);
   color: #5cf5b4;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .aulya-demo-bar.is-unlocked .aulya-demo-pill {
@@ -58,14 +62,33 @@
 
 .aulya-demo-text {
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.38;
+  min-width: 0;
 }
 
 .aulya-demo-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .aulya-demo-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .aulya-demo-left {
+    flex: none;
+    align-items: flex-start;
+  }
+  .aulya-demo-actions {
+    width: 100%;
+  }
+  .aulya-demo-actions > * {
+    flex: 1 1 auto;
+  }
 }
 
 .aulya-demo-btn-primary {
@@ -340,15 +363,19 @@
 
 .aulya-auth-input {
   width: 100%;
-  height: 39px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid rgba(6, 36, 78, 0.16);
   background: #f8fbff;
   color: #071e3d;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .aulya-auth-input { font-size: 14px; height: 39px; }
 }
 
 [data-theme="dark"] .aulya-auth-input {
