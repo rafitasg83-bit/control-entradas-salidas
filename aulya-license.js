@@ -1,11 +1,13 @@
 /* ==========================================================================
    Aulya Suite · Unified Firebase Auth (@g.educaand.es / Email) + Cloud Run License Gate
+   Includes eager SDK preload & redirect fallback for iPad / iPhone Safari.
    © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
    ========================================================================== */
 (function () {
   const cfg = window.AULYA_LICENSE_CONFIG || {};
   const APP_ID = cfg.appId || 'seneca';
   const STORAGE_KEY = `aulya_license_state_${APP_ID}_v1`;
+  const PENDING_CODE_KEY = `aulya_pending_code_${APP_ID}_v1`;
 
   let firebaseAuth = null;
   let firebaseLoadedPromise = null;
@@ -37,9 +39,13 @@
     notifyListeners();
   }
 
-  function isConfigured() {
+  function isFirebaseConfigured() {
     const fc = cfg.firebaseConfig || {};
-    return Boolean(fc.apiKey && fc.authDomain && fc.projectId && cfg.backendUrl);
+    return Boolean(fc.apiKey && fc.authDomain && fc.projectId);
+  }
+
+  function isBackendConfigured() {
+    return Boolean(cfg.backendUrl);
   }
 
   function isUnlocked() {
@@ -57,16 +63,17 @@
   function getStatus() {
     return {
       unlocked: isUnlocked(),
-      configured: isConfigured(),
+      configured: isFirebaseConfigured() && isBackendConfigured(),
       license: licenseState
     };
   }
 
-  // Lazy-load Firebase v10 compat SDK only when configured (zero errors offline / pre-config)
+  // Preload Firebase v10 compat SDK immediately when configured so iPad Safari
+  // preserves the user click gesture for signInWithPopup.
   function ensureFirebase() {
     if (firebaseAuth) return Promise.resolve(firebaseAuth);
-    if (!isConfigured()) {
-      return Promise.reject(new Error('NOT_CONFIGURED'));
+    if (!isFirebaseConfigured()) {
+      return Promise.reject(new Error('Falta configurar firebaseConfig en aulya-license-config.js.'));
     }
     if (firebaseLoadedPromise) return firebaseLoadedPromise;
 
@@ -75,7 +82,7 @@
       s.src = src;
       s.async = true;
       s.onload = resolve;
-      s.onerror = () => reject(new Error('No se pudo cargar Firebase Auth. Comprueba tu conexión.'));
+      s.onerror = () => reject(new Error('No se pudo cargar Firebase Auth. Comprueba tu conexión a internet.'));
       document.head.appendChild(s);
     });
 
@@ -90,20 +97,31 @@
     return firebaseLoadedPromise;
   }
 
-  async function verifyWithCloudRun(idToken, schoolCode) {
+  async function verifyWithCloudRun(idToken, schoolCode, userEmail) {
+    if (!isBackendConfigured()) {
+      throw new Error(`Sesión iniciada (${userEmail || 'usuario'}), pero falta configurar backendUrl en aulya-license-config.js.`);
+    }
     const base = String(cfg.backendUrl || '').replace(/\/+$/, '');
     const endpoint = cfg.verifyEndpoint || '/api/suite/verify-access';
-    const res = await fetch(`${base}${endpoint}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`
-      },
-      body: JSON.stringify({
-        app: APP_ID,
-        code: (schoolCode || '').trim().toUpperCase() || undefined
-      })
-    });
+    let res;
+    try {
+      res = await fetch(`${base}${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          app: APP_ID,
+          code: (schoolCode || '').trim().toUpperCase() || undefined
+        })
+      });
+    } catch {
+      throw new Error(`Sesión de Google verificada (${userEmail || 'cuenta'}), pero no se pudo conectar con ${base}${endpoint}. Comprueba que suiteAccessRouter.js está montado en tu Cloud Run con CORS activo.`);
+    }
+    if (res.status === 404) {
+      throw new Error(`Sesión de Google verificada (${userEmail || 'cuenta'}), pero falta montar la ruta ${endpoint} en tu servidor Express de Cloud Run (archivo suiteAccessRouter.js).`);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.allowed) {
       const msg = data.message || 'Tu cuenta aún no tiene licencia activa para esta app. Introduce el código de tu centro o solicítalo en aulya.es.';
@@ -112,7 +130,6 @@
     return data;
   }
 
-  // Build & inject the unified modal once
   let modalEl = null;
   function ensureModal() {
     if (modalEl) return modalEl;
@@ -145,6 +162,7 @@
 
         <div class="aulya-auth-body">
           <p id="aulyaAuthReason" class="aulya-auth-reason" hidden></p>
+          <p id="aulyaAuthStatus" class="aulya-auth-status" role="alert"></p>
           <p class="aulya-auth-intro">${cfg.demoModalSubtitle || 'Inicia sesión con tu cuenta @g.educaand.es o correo verificado.'}</p>
 
           <div class="aulya-auth-field">
@@ -176,8 +194,6 @@
             <button type="submit" id="aulyaEmailSubmitBtn" class="aulya-email-submit">Iniciar sesión y verificar licencia</button>
           </form>
 
-          <p id="aulyaAuthStatus" class="aulya-auth-status" role="alert"></p>
-
           <div class="aulya-auth-footer">
             ¿Tu colegio aún no tiene código de acceso?
             <a href="${reqUrl}" target="_blank" rel="noopener noreferrer">Solicitar licencia o prueba en aulya.es →</a>
@@ -193,7 +209,9 @@
     const setStatus = (msg, type) => {
       statusEl.textContent = msg || '';
       statusEl.className = `aulya-auth-status${type ? ` is-${type}` : ''}`;
+      if (msg) statusEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
+    wrap._setStatus = setStatus;
 
     const closeModal = () => {
       wrap.hidden = true;
@@ -206,15 +224,16 @@
       if (e.key === 'Escape' && !wrap.hidden) closeModal();
     });
 
-    async function completeAuth(user) {
+    async function completeAuth(user, overrideCode) {
       if (!user) throw new Error('No se pudo completar el inicio de sesión.');
       const isPasswordProvider = (user.providerData || []).some((p) => p.providerId === 'password');
       if (isPasswordProvider && !user.emailVerified) {
         throw new Error('Debes verificar tu correo electrónico antes de acceder (revisa tu bandeja de entrada).');
       }
-      setStatus('Verificando licencia de tu centro en Aulya...', 'info');
+      setStatus(`Conectado como ${user.email || 'usuario'}. Verificando licencia en Aulya...`, 'info');
       const idToken = await user.getIdToken(true);
-      const verified = await verifyWithCloudRun(idToken, codeInput.value);
+      const code = overrideCode !== undefined ? overrideCode : codeInput.value;
+      const verified = await verifyWithCloudRun(idToken, code, user.email);
       saveLicense({
         allowed: true,
         email: user.email || '',
@@ -227,20 +246,39 @@
       setStatus(`¡Acceso concedido! ${verified.schoolName || 'Licencia activa'}.`, 'info');
       setTimeout(closeModal, 650);
     }
+    wrap._completeAuth = completeAuth;
 
     wrap.querySelector('#aulyaGoogleSignInBtn').addEventListener('click', async () => {
       setStatus('', '');
-      if (!isConfigured()) {
-        setStatus('Falta pegar tu configuración de Firebase y la URL de Cloud Run en aulya-license-config.js (consulta la guía de conexión).', 'error');
+      if (!isFirebaseConfigured()) {
+        setStatus('Falta configurar firebaseConfig en aulya-license-config.js.', 'error');
         return;
       }
       try {
-        setStatus('Conectando con Google (@g.educaand.es)...', 'info');
+        setStatus('Abriendo inicio de sesión de Google (@g.educaand.es)...', 'info');
         const auth = await ensureFirebase();
         const provider = new window.firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        const result = await auth.signInWithPopup(provider);
-        await completeAuth(result.user);
+        try {
+          const result = await auth.signInWithPopup(provider);
+          await completeAuth(result.user);
+        } catch (popErr) {
+          const code = popErr && popErr.code ? popErr.code : '';
+          if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+            try { sessionStorage.setItem(PENDING_CODE_KEY, codeInput.value || ''); } catch {}
+            setStatus('Redirigiendo a Google (@g.educaand.es)...', 'info');
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          if (code === 'auth/unauthorized-domain') {
+            throw new Error(`El dominio ${window.location.hostname} aún no está autorizado en Firebase Console → Authentication → Configuración → Dominios autorizados.`);
+          }
+          if (code === 'auth/popup-closed-by-user') {
+            setStatus('Ventana de Google cerrada antes de terminar.', 'error');
+            return;
+          }
+          throw popErr;
+        }
       } catch (err) {
         setStatus(err && err.message ? err.message : 'No se pudo iniciar sesión con Google.', 'error');
       }
@@ -249,8 +287,8 @@
     wrap.querySelector('#aulyaEmailForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       setStatus('', '');
-      if (!isConfigured()) {
-        setStatus('Falta pegar tu configuración de Firebase y la URL de Cloud Run en aulya-license-config.js (consulta la guía de conexión).', 'error');
+      if (!isFirebaseConfigured()) {
+        setStatus('Falta configurar firebaseConfig en aulya-license-config.js.', 'error');
         return;
       }
       const email = wrap.querySelector('#aulyaEmailInput').value.trim();
@@ -317,7 +355,7 @@
     const reqUrl = cfg.requestLicenseUrl || 'https://aulya.es/#contacto';
     const text = typeof cfg.getDemoBannerText === 'function'
       ? cfg.getDemoBannerText()
-      : (cfg.demoBannerText || 'Modo Demo gratuito');
+      : (cfg.demoBannerText || 'Prueba gratuita');
 
     slot.innerHTML = `
       <div class="aulya-demo-bar">
@@ -335,9 +373,8 @@
     if (btn) btn.addEventListener('click', () => openAuthModal(''));
   }
 
-  // Silent background re-verification for tablets (Aulya Pass) if online & configured
   async function silentVerifyTabletIfNeeded() {
-    if (!isConfigured() || !licenseState || !licenseState.tabletToken) return;
+    if (!isBackendConfigured() || !licenseState || !licenseState.tabletToken) return;
     try {
       const base = String(cfg.backendUrl || '').replace(/\/+$/, '');
       const res = await fetch(`${base}/api/suite/verify-tablet`, {
@@ -348,14 +385,34 @@
       if (res.status === 401 || res.status === 403) {
         saveLicense(null);
       }
-    } catch {
-      // Offline: keep cached license gracefully
-    }
+    } catch {}
+  }
+
+  async function bootFirebaseAndRedirect() {
+    if (!isFirebaseConfigured()) return;
+    try {
+      const auth = await ensureFirebase();
+      const res = await auth.getRedirectResult();
+      if (res && res.user) {
+        let pendingCode = '';
+        try {
+          pendingCode = sessionStorage.getItem(PENDING_CODE_KEY) || '';
+          sessionStorage.removeItem(PENDING_CODE_KEY);
+        } catch {}
+        const m = ensureModal();
+        m.hidden = false;
+        try {
+          await m._completeAuth(res.user, pendingCode);
+        } catch (err) {
+          m._setStatus(err && err.message ? err.message : 'No se pudo verificar la licencia.', 'error');
+        }
+      }
+    } catch {}
   }
 
   window.AulyaLicense = {
     isUnlocked,
-    isConfigured,
+    isConfigured: () => isFirebaseConfigured() && isBackendConfigured(),
     getStatus,
     openAuthModal,
     signOut,
@@ -366,13 +423,15 @@
     }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      renderDemoBanner();
-      silentVerifyTabletIfNeeded();
-    });
-  } else {
+  function start() {
     renderDemoBanner();
     silentVerifyTabletIfNeeded();
+    bootFirebaseAndRedirect();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();

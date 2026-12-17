@@ -1,13 +1,6 @@
 /* ==========================================================================
    Aulya Pass · Configuración de Autenticación Firebase y Licencia de Centro
    © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
-
-   INSTRUCCIONES RÁPIDAS:
-   1. Pega aquí la configuración web pública de tu proyecto Firebase
-      (la misma que usas en app.aulya.es).
-   2. Añade "pass.aulya.es" en Firebase Console -> Authentication ->
-      Settings -> Authorized domains.
-   3. Indica la URL de tu backend Express en Google Cloud Run.
    ========================================================================== */
 window.AULYA_LICENSE_CONFIG = {
   appId: 'pass',
@@ -19,14 +12,14 @@ window.AULYA_LICENSE_CONFIG = {
   demoModalHeadline: 'Activa Aulya Pass en esta tablet',
   demoModalSubtitle: 'Solo la dirección activa la tablet una vez con su cuenta @g.educaand.es y el código del centro. Las familias nunca tienen que iniciar sesión.',
   firebaseConfig: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
+    apiKey: 'AIzaSyBTXFRS3GKCYjlvCU2SjVcSpj8StiU0azQ',
+    authDomain: 'gen-lang-client-0691891216.firebaseapp.com',
+    projectId: 'gen-lang-client-0691891216',
+    storageBucket: 'gen-lang-client-0691891216.firebasestorage.app',
+    messagingSenderId: '262383573438',
+    appId: '1:262383573438:web:e443146d9e03f55fc381ef'
   },
-  backendUrl: '', // Ej: 'https://api.aulya.es' o 'https://tu-servicio.run.app'
+  backendUrl: 'https://app.aulya.es',
   verifyEndpoint: '/api/suite/verify-access',
   requestLicenseUrl: 'https://aulya.es/#contacto'
 };
