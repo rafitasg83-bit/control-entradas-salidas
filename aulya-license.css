@@ -223,19 +223,21 @@
 }
 
 .aulya-auth-head {
-  position: relative;
-  padding: 20px 22px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 15px 46px 14px 18px;
   background: linear-gradient(135deg, #06244e 0%, #0b356e 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
 }
 
 .aulya-auth-head-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   overflow: hidden;
   background: #06244e;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -252,7 +254,7 @@
 .aulya-auth-head-title {
   margin: 0;
   font-family: "Outfit", -apple-system, sans-serif;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
   color: #ffffff;
@@ -260,17 +262,17 @@
 
 .aulya-auth-head-sub {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
   color: rgba(214, 236, 255, 0.8);
   margin-top: 2px;
 }
 
 .aulya-auth-close {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 30px;
-  height: 30px;
+  top: 13px;
+  right: 13px;
+  width: 29px;
+  height: 29px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.10);
@@ -285,22 +287,22 @@
 }
 
 .aulya-auth-body {
-  padding: 20px 22px 22px;
+  padding: 15px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .aulya-auth-reason {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 9px 11px;
+  border-radius: 11px;
   background: #edf6ff;
   border: 1px solid #cce2fc;
   color: #0b3d7a;
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 [data-theme="dark"] .aulya-auth-reason {
@@ -311,8 +313,8 @@
 
 .aulya-auth-intro {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: #526a85;
 }
 
@@ -323,7 +325,7 @@
 .aulya-auth-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .aulya-auth-field label {
@@ -338,9 +340,9 @@
 
 .aulya-auth-input {
   width: 100%;
-  height: 41px;
-  padding: 0 13px;
-  border-radius: 11px;
+  height: 39px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid rgba(6, 36, 78, 0.16);
   background: #f8fbff;
   color: #071e3d;
@@ -362,13 +364,13 @@
 
 .aulya-google-btn {
   width: 100%;
-  height: 44px;
-  border-radius: 12px;
+  height: 41px;
+  border-radius: 11px;
   border: 1px solid rgba(6, 36, 78, 0.16);
   background: #ffffff;
   color: #071e3d;
   font-family: "Outfit", -apple-system, sans-serif;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -407,8 +409,8 @@
 
 .aulya-email-submit {
   width: 100%;
-  height: 42px;
-  border-radius: 12px;
+  height: 40px;
+  border-radius: 11px;
   border: none;
   background: linear-gradient(135deg, #06244e 0%, #0d3a78 100%);
   color: #ffffff;

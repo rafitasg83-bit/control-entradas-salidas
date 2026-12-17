@@ -19,8 +19,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="aulya-license.css" />
+  <script>
+    if (location.protocol === 'http:' && location.hostname === 'pass.aulya.es') {
+      location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="aulya-license.css?v=2" />
 </head>
 <body>
   <!-- Top Translucent Navigation Bar -->
@@ -820,8 +825,8 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="aulya-license-config.js"></script>
-  <script src="aulya-license.js"></script>
-  <script src="app.js"></script>
+  <script src="aulya-license-config.js?v=2"></script>
+  <script src="aulya-license.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
