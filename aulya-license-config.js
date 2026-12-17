@@ -5,7 +5,7 @@
 window.AULYA_LICENSE_CONFIG = {
   appId: 'pass',
   appName: 'Aulya Pass',
-  iconUrl: './icons/icon-192.png',
+  iconUrl: './icons/icon-192.png?v=3',
   demoModeEnabled: true,
   demoMaxRecords: 5,
   demoBannerText: 'Hasta 5 registros locales de prueba (Drive y Excel requieren licencia de centro)',
