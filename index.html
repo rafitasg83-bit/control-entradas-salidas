@@ -25,10 +25,298 @@
       location.replace('https://' + location.host + location.pathname + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=3" />
-  <link rel="stylesheet" href="aulya-license.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="aulya-license.css?v=4" />
+  <script>
+    (function () {
+      try {
+        var rawLic = localStorage.getItem('aulya_license_state_pass_v1');
+        var demoDismissed = sessionStorage.getItem('aulya_demo_dismissed_pass_v1') === '1';
+        var unlocked = false;
+        if (rawLic) {
+          var parsed = JSON.parse(rawLic);
+          if (parsed && parsed.allowed === true) unlocked = true;
+        }
+        if (!unlocked && !demoDismissed) document.documentElement.classList.add('show-welcome-gate');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+  <!-- Full-Screen Aulya Pass Welcome, Tablet Activation & License Purchase Gate -->
+  <section id="aulyaWelcomeScreen" class="welcome-gate" aria-label="Acceso y activación de Aulya Pass">
+    <svg class="welcome-bg-art" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="wpOrb1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1120 140) rotate(130) scale(520 420)">
+          <stop stop-color="#00E5B4" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#00E5B4" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="wpOrb2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 760) rotate(25) scale(540 360)">
+          <stop stop-color="#38B6FF" stop-opacity="0.22"/>
+          <stop offset="1" stop-color="#38B6FF" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="wpWave" x1="200" y1="900" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#00C49A" stop-opacity="0.04"/>
+          <stop offset="0.55" stop-color="#00DFB0" stop-opacity="0.24"/>
+          <stop offset="1" stop-color="#5CF5B4" stop-opacity="0.46"/>
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="900" fill="url(#wpOrb1)"/>
+      <rect width="1440" height="900" fill="url(#wpOrb2)"/>
+      <path d="M-40 820 C260 660 540 730 860 500 C1120 310 1280 260 1480 180 L1480 430 C1230 465 1030 560 760 720 C510 865 240 880 -40 900 Z" fill="url(#wpWave)"/>
+      <path d="M120 880 C440 690 720 670 1050 430 C1230 300 1340 250 1480 205" stroke="#5CF5B4" stroke-opacity="0.32" stroke-width="1.6"/>
+    </svg>
+
+    <div class="welcome-scroll">
+      <div class="welcome-container">
+        <!-- Left / Top Brand & Live Reception Showcase -->
+        <div class="welcome-hero">
+          <div class="welcome-brand-lockup">
+            <span class="welcome-brand-aulya">
+              <img src="icons/aulya-logo.png?v=4" alt="" width="28" height="28" />
+              <span>Aulya</span>
+            </span>
+            <span class="welcome-brand-sep" aria-hidden="true"></span>
+            <span class="welcome-brand-app">
+              <img src="icons/icon-192.png?v=3" alt="" width="34" height="34" />
+              <span>
+                <strong>Aulya Pass</strong>
+                <small>Entradas y salidas · Ecosistema Aulya</small>
+              </span>
+            </span>
+          </div>
+
+          <div class="welcome-live-badge">
+            <span class="welcome-live-dot" aria-hidden="true"></span>
+            <span>Recepción digital de centros · RGPD · Curso 2026/27</span>
+          </div>
+
+          <h1 class="welcome-headline">Control de entradas y salidas, <span class="welcome-accent-text">sin papel.</span></h1>
+          <p class="welcome-lead">Activa la tablet de conserjería o secretaría una sola vez. Las familias firman en segundos sin iniciar sesión y todo queda sincronizado con Google Drive y Excel.</p>
+
+          <!-- Tactile Live Reception Preview Card -->
+          <div class="welcome-preview-card" aria-hidden="true">
+            <div class="wpc-search-mock">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5CF5B4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+              <span>09:14 · Entrada tardía registrada</span>
+              <span class="wpc-badge-ok">✓ En Drive</span>
+            </div>
+            <div class="wpc-crumbs">
+              <span>3º Primaria A</span>
+              <i>›</i>
+              <span>Justificada</span>
+              <i>›</i>
+              <span>Historial PIN</span>
+              <i>›</i>
+              <strong class="wpc-crumb-final">Firma digital</strong>
+            </div>
+          </div>
+
+          <ul class="welcome-highlights">
+            <li>
+              <span class="wh-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span><strong>Activación única en la tablet</strong> — las familias nunca inician sesión</span>
+            </li>
+            <li>
+              <span class="wh-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span><strong>Historial protegido con PIN</strong> y alertas automáticas de retrasos</span>
+            </li>
+            <li>
+              <span class="wh-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span><strong>Copia en Google Drive y Excel</strong> en un clic, cumpliendo RGPD</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Right / Main Elevated Activation & Purchase Card -->
+        <div class="welcome-card">
+          <div class="welcome-tabs" role="tablist" aria-label="Activación o compra de licencia">
+            <button id="wTabLogin" type="button" class="welcome-tab is-active" role="tab" aria-selected="true">Activar / Entrar</button>
+            <button id="wTabBuy" type="button" class="welcome-tab" role="tab" aria-selected="false">
+              <span>Comprar licencia</span>
+              <span class="welcome-tab-price">39 €</span>
+            </button>
+          </div>
+
+          <!-- PANE 1: Instant Tablet Activation / Login -->
+          <div id="wPaneLogin" class="welcome-pane">
+            <div class="welcome-card-head">
+              <h2>Activa esta tablet o entra</h2>
+              <p>Escribe tu correo <strong>@g.educaand.es</strong> (o cuenta autorizada Aulya) para desbloquear el centro.</p>
+            </div>
+
+            <form id="wEmailForm" class="welcome-form">
+              <div class="w-field">
+                <label for="wEmailInput">Correo electrónico</label>
+                <div class="w-input-wrap">
+                  <svg class="w-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                  <input id="wEmailInput" type="email" autocomplete="email" placeholder="direccion@g.educaand.es" required />
+                </div>
+              </div>
+
+              <div id="wPassWrap" class="w-field hidden">
+                <label for="wPassInput">Contraseña</label>
+                <div class="w-input-wrap">
+                  <svg class="w-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  <input id="wPassInput" type="password" autocomplete="current-password" placeholder="Tu contraseña de Aulya" />
+                </div>
+              </div>
+
+              <div id="wCodeWrap" class="w-field hidden">
+                <label for="wCodeInput">Código de centro (opcional si ya está activo)</label>
+                <div class="w-input-wrap">
+                  <svg class="w-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                  </svg>
+                  <input id="wCodeInput" type="text" autocomplete="off" spellcheck="false" placeholder="Ej. AULYA-2026-XXXX" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;" />
+                </div>
+              </div>
+
+              <div class="w-toggle-links">
+                <button id="wTogglePassBtn" type="button" class="w-text-link">Entrar con contraseña</button>
+                <button id="wToggleCodeBtn" type="button" class="w-text-link">Tengo un código de centro</button>
+              </div>
+
+              <button id="wSubmitLoginBtn" type="submit" class="w-btn-primary">
+                <span>Activar y entrar ahora</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </form>
+
+            <div class="w-divider"><span>o entra en 1 clic</span></div>
+
+            <button id="wGoogleDirectBtn" type="button" class="w-btn-google">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.09A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.29 14.29A7.18 7.18 0 0 1 4.92 12c0-.79.14-1.56.37-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l4-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l4 3.09c.94-2.84 3.59-4.96 6.71-4.96z"/>
+              </svg>
+              <span>Continuar con Google</span>
+            </button>
+
+            <button id="wTryDemoBtn" type="button" class="w-demo-skip-btn">
+              Probar modo demo local (hasta 5 registros) →
+            </button>
+
+            <div id="wAuthStatus" class="w-status hidden" role="status" aria-live="polite"></div>
+
+            <!-- Prominent Buy CTA Strip -->
+            <div class="w-buy-banner">
+              <div class="w-buy-banner-copy">
+                <strong>¿Tu colegio aún no tiene licencia?</strong>
+                <span>Centro completo 39 €/curso · Pack con Séneca Clic 59 €</span>
+              </div>
+              <button id="wJumpToBuyBtn" type="button" class="w-buy-banner-btn">Comprar →</button>
+            </div>
+          </div>
+
+          <!-- PANE 2: Purchase / Request School License -->
+          <div id="wPaneBuy" class="welcome-pane hidden">
+            <div class="welcome-card-head">
+              <h2>Licencia de centro Aulya Pass</h2>
+              <p>Pago único por curso escolar · Sin cuotas por alumno ni por tablet.</p>
+            </div>
+
+            <div class="w-plans" role="radiogroup" aria-label="Plan de licencia">
+              <label class="w-plan-card w-plan-featured is-selected" data-plan="pass_centro_anual">
+                <input type="radio" name="wPlan" value="pass_centro_anual" checked />
+                <span class="w-plan-ribbon">Oferta lanzamiento</span>
+                <div class="w-plan-top">
+                  <strong>Aulya Pass · Centro Completo</strong>
+                  <span class="w-plan-price"><s>59 €</s> 39 €<small>/curso</small></span>
+                </div>
+                <span class="w-plan-desc">Tablets/PC ilimitados · Registros sin límite · PIN, alertas, Drive y Excel</span>
+              </label>
+
+              <label class="w-plan-card" data-plan="pack_centro_anual">
+                <input type="radio" name="wPlan" value="pack_centro_anual" />
+                <span class="w-plan-ribbon" style="background:#009474;color:#ffffff;">Ahorra 29 €</span>
+                <div class="w-plan-top">
+                  <strong>Pack: Aulya Pass + Séneca Clic</strong>
+                  <span class="w-plan-price"><s>88 €</s> 59 €<small>/curso</small></span>
+                </div>
+                <span class="w-plan-desc">Recepción digital ilimitada + 357 rutas de Séneca para todo el claustro</span>
+              </label>
+            </div>
+
+            <form id="wBuyForm" class="welcome-form w-buy-form">
+              <div class="w-form-grid">
+                <div class="w-field">
+                  <label for="wBuyName">Nombre y apellidos</label>
+                  <input id="wBuyName" type="text" required placeholder="Ej. Carlos Ruiz" />
+                </div>
+                <div class="w-field">
+                  <label for="wBuyEmail">Correo @g.educaand.es</label>
+                  <input id="wBuyEmail" type="email" required placeholder="direccion@g.educaand.es" />
+                </div>
+              </div>
+              <div class="w-form-grid">
+                <div class="w-field">
+                  <label for="wBuySchool">Centro educativo</label>
+                  <input id="wBuySchool" type="text" required placeholder="CEIP / IES..." />
+                </div>
+                <div class="w-field">
+                  <label for="wBuyCity">Localidad</label>
+                  <input id="wBuyCity" type="text" required placeholder="Ej. Córdoba" />
+                </div>
+              </div>
+              <div class="w-form-grid">
+                <div class="w-field">
+                  <label for="wBuyRole">Cargo</label>
+                  <select id="wBuyRole">
+                    <option value="Equipo Directivo">Equipo Directivo</option>
+                    <option value="Secretaría / Administración">Secretaría</option>
+                    <option value="Jefatura de Estudios">Jefatura de Estudios</option>
+                    <option value="Docente / Coordinación">Docente / Coordinación</option>
+                  </select>
+                </div>
+                <div class="w-field">
+                  <label for="wBuyPhone">Teléfono (opcional)</label>
+                  <input id="wBuyPhone" type="tel" placeholder="600 000 000" />
+                </div>
+              </div>
+
+              <button id="wBuySubmitBtn" type="submit" class="w-btn-primary">
+                <span>Comprar / Solicitar licencia</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </form>
+
+            <div id="wBuySuccess" class="w-buy-success hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="welcome-footer">
+        <span>© 2026 <strong>Rafael Sánchez Guzmán</strong> · Todos los derechos reservados</span>
+        <span>·</span>
+        <span>Ecosistema Aulya</span>
+      </footer>
+    </div>
+  </section>
+
   <!-- Top Translucent Navigation Bar -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -826,8 +1114,8 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="aulya-license-config.js?v=2"></script>
-  <script src="aulya-license.js?v=2"></script>
+  <script src="aulya-license-config.js?v=4"></script>
+  <script src="aulya-license.js?v=4"></script>
   <script src="app.js?v=2"></script>
 </body>
 </html>

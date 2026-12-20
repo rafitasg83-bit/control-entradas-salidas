@@ -8,10 +8,19 @@
   const APP_ID = cfg.appId || 'seneca';
   const STORAGE_KEY = `aulya_license_state_${APP_ID}_v1`;
   const PENDING_CODE_KEY = `aulya_pending_code_${APP_ID}_v1`;
+  const DEMO_DISMISSED_KEY = `aulya_demo_dismissed_${APP_ID}_v1`;
+  const SUPER_LICENSE_EMAILS = Array.isArray(cfg.superLicenseEmails)
+    ? cfg.superLicenseEmails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)
+    : [];
 
   let firebaseAuth = null;
   let firebaseLoadedPromise = null;
   const listeners = new Set();
+
+  function isSuperLicenseEmail(email) {
+    const clean = String(email || '').trim().toLowerCase();
+    return Boolean(clean && SUPER_LICENSE_EMAILS.includes(clean));
+  }
 
   function loadStoredLicense() {
     try {
@@ -55,15 +64,21 @@
 
   function notifyListeners() {
     renderDemoBanner();
+    syncWelcomeGateState();
     listeners.forEach((fn) => {
       try { fn(getStatus()); } catch {}
     });
   }
 
   function getStatus() {
+    const lic = licenseState || {};
     return {
       unlocked: isUnlocked(),
       configured: isFirebaseConfigured() && isBackendConfigured(),
+      email: lic.email || '',
+      displayName: lic.displayName || '',
+      schoolName: lic.schoolName || '',
+      plan: lic.plan || '',
       license: licenseState
     };
   }
@@ -230,15 +245,43 @@
       if (isPasswordProvider && !user.emailVerified) {
         throw new Error('Debes verificar tu correo electrónico antes de acceder (revisa tu bandeja de entrada).');
       }
+      const isSuperOwner = isSuperLicenseEmail(user.email);
       setStatus(`Conectado como ${user.email || 'usuario'}. Verificando licencia en Aulya...`, 'info');
       const idToken = await user.getIdToken(true);
       const code = overrideCode !== undefined ? overrideCode : codeInput.value;
-      const verified = await verifyWithCloudRun(idToken, code, user.email);
+
+      let verified = null;
+      let backendError = null;
+      try {
+        verified = await verifyWithCloudRun(idToken, code, user.email);
+      } catch (err) {
+        backendError = err;
+      }
+
+      if (isSuperOwner && (!verified || !verified.allowed)) {
+        saveLicense({
+          allowed: true,
+          email: user.email || '',
+          displayName: user.displayName || 'Rafael Sánchez Guzmán',
+          schoolName: (verified && verified.schoolName) || 'Aulya · Propietario',
+          plan: 'superlicencia',
+          tabletToken: (verified && verified.tabletToken) || '',
+          expiresAt: null,
+          verifiedAt: new Date().toISOString()
+        });
+        setStatus('¡Superlicencia Aulya verificada! Tablet activada sin límites.', 'info');
+        setTimeout(closeModal, 600);
+        return;
+      }
+
+      if (backendError) throw backendError;
+
       saveLicense({
         allowed: true,
         email: user.email || '',
-        schoolName: verified.schoolName || 'Centro autorizado',
-        plan: verified.plan || 'licencia',
+        displayName: user.displayName || '',
+        schoolName: verified.schoolName || (isSuperOwner ? 'Aulya · Propietario' : 'Centro autorizado'),
+        plan: isSuperOwner ? 'superlicencia' : (verified.plan || 'licencia'),
         tabletToken: verified.tabletToken || '',
         expiresAt: verified.expiresAt || null,
         verifiedAt: new Date().toISOString()
@@ -255,7 +298,7 @@
         return;
       }
       try {
-        setStatus('Abriendo inicio de sesión de Google (@g.educaand.es)...', 'info');
+        setStatus('Abriendo inicio de sesión de Google...', 'info');
         const auth = await ensureFirebase();
         const provider = new window.firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
@@ -266,7 +309,7 @@
           const code = popErr && popErr.code ? popErr.code : '';
           if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
             try { sessionStorage.setItem(PENDING_CODE_KEY, codeInput.value || ''); } catch {}
-            setStatus('Redirigiendo a Google (@g.educaand.es)...', 'info');
+            setStatus('Redirigiendo a Google...', 'info');
             await auth.signInWithRedirect(provider);
             return;
           }
@@ -306,7 +349,43 @@
     return wrap;
   }
 
-  function openAuthModal(reasonText) {
+  let welcomeApi = null;
+
+  function isDemoDismissed() {
+    try {
+      return sessionStorage.getItem(DEMO_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function setDemoDismissed(val) {
+    try {
+      if (val) sessionStorage.setItem(DEMO_DISMISSED_KEY, '1');
+      else sessionStorage.removeItem(DEMO_DISMISSED_KEY);
+    } catch {}
+  }
+
+  function syncWelcomeGateState() {
+    const screen = document.getElementById('aulyaWelcomeScreen');
+    if (!screen) return;
+    const shouldShow = !isUnlocked() && !isDemoDismissed();
+    document.documentElement.classList.toggle('show-welcome-gate', shouldShow);
+  }
+
+  function openWelcomeScreen(tab = 'login', reasonText = '') {
+    const screen = document.getElementById('aulyaWelcomeScreen');
+    if (!screen || !welcomeApi) {
+      openLegacyModal(reasonText);
+      return;
+    }
+    setDemoDismissed(false);
+    welcomeApi.switchTab(tab);
+    if (reasonText) welcomeApi.setStatus(reasonText, 'info');
+    syncWelcomeGateState();
+  }
+
+  function openLegacyModal(reasonText) {
     const m = ensureModal();
     const reasonEl = m.querySelector('#aulyaAuthReason');
     if (reasonText) {
@@ -318,10 +397,19 @@
     m.hidden = false;
   }
 
+  function openAuthModal(reasonText) {
+    if (document.getElementById('aulyaWelcomeScreen') && welcomeApi) {
+      openWelcomeScreen('login', reasonText || '');
+      return;
+    }
+    openLegacyModal(reasonText);
+  }
+
   async function signOut() {
     if (firebaseAuth) {
       try { await firebaseAuth.signOut(); } catch {}
     }
+    setDemoDismissed(false);
     saveLicense(null);
   }
 
@@ -335,7 +423,9 @@
 
     if (isUnlocked()) {
       const school = (licenseState && licenseState.schoolName) || 'Centro autorizado';
-      const planLabel = (licenseState && licenseState.plan === 'vitalicia') ? 'Licencia vitalicia' : 'Licencia activa';
+      const planLabel = (licenseState && licenseState.plan === 'superlicencia')
+        ? 'Superlicencia'
+        : ((licenseState && licenseState.plan === 'vitalicia') ? 'Licencia vitalicia' : 'Licencia activa');
       slot.innerHTML = `
         <div class="aulya-demo-bar is-unlocked">
           <div class="aulya-demo-left">
@@ -352,7 +442,6 @@
       return;
     }
 
-    const reqUrl = cfg.requestLicenseUrl || 'https://aulya.es/#contacto';
     const text = typeof cfg.getDemoBannerText === 'function'
       ? cfg.getDemoBannerText()
       : (cfg.demoBannerText || 'Prueba gratuita');
@@ -364,13 +453,317 @@
           <span class="aulya-demo-text">${text}</span>
         </div>
         <div class="aulya-demo-actions">
-          <button type="button" id="aulyaOpenAuthBannerBtn" class="aulya-demo-btn-primary">Acceder / Código</button>
-          <a href="${reqUrl}" target="_blank" rel="noopener noreferrer" class="aulya-demo-btn-ghost">Solicitar licencia</a>
+          <button type="button" id="aulyaOpenAuthBannerBtn" class="aulya-demo-btn-primary">Activar / Entrar</button>
+          <button type="button" id="aulyaOpenBuyBannerBtn" class="aulya-demo-btn-ghost">Comprar licencia</button>
         </div>
       </div>
     `;
     const btn = slot.querySelector('#aulyaOpenAuthBannerBtn');
-    if (btn) btn.addEventListener('click', () => openAuthModal(''));
+    if (btn) btn.addEventListener('click', () => openWelcomeScreen('login', ''));
+    const buyBtn = slot.querySelector('#aulyaOpenBuyBannerBtn');
+    if (buyBtn) buyBtn.addEventListener('click', () => openWelcomeScreen('buy', ''));
+  }
+
+  async function signInWithGoogle(options = {}) {
+    const { loginHint = '', code = '', onStatus = null } = options;
+    const report = (msg, type) => { if (typeof onStatus === 'function') onStatus(msg, type); };
+    if (!isFirebaseConfigured()) {
+      throw new Error('Falta configurar firebaseConfig en aulya-license-config.js.');
+    }
+    const cleanHint = String(loginHint || '').trim().toLowerCase();
+    const cleanCode = String(code || '').trim().toUpperCase();
+    report(cleanHint ? `Abriendo acceso de Google para ${cleanHint}...` : 'Abriendo inicio de sesión de Google...', 'info');
+    const auth = await ensureFirebase();
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    const params = { prompt: 'select_account' };
+    if (cleanHint) params.login_hint = cleanHint;
+    provider.setCustomParameters(params);
+    try {
+      const result = await auth.signInWithPopup(provider);
+      const m = ensureModal();
+      report('Verificando licencia del centro en Aulya...', 'info');
+      await m._completeAuth(result.user, cleanCode);
+      return getStatus();
+    } catch (popErr) {
+      const errCode = popErr && popErr.code ? popErr.code : '';
+      if (errCode === 'auth/popup-blocked' || errCode === 'auth/operation-not-supported-in-this-environment') {
+        try { sessionStorage.setItem(PENDING_CODE_KEY, cleanCode); } catch {}
+        report('Redirigiendo a Google...', 'info');
+        await auth.signInWithRedirect(provider);
+        return null;
+      }
+      if (errCode === 'auth/unauthorized-domain') {
+        throw new Error(`El dominio ${window.location.hostname} aún no está autorizado en Firebase Console.`);
+      }
+      if (errCode === 'auth/popup-closed-by-user') {
+        throw new Error('Has cerrado la ventana de Google antes de completar la activación.');
+      }
+      throw popErr;
+    }
+  }
+
+  async function signInWithEmail(email, password, options = {}) {
+    const { code = '', onStatus = null } = options;
+    const report = (msg, type) => { if (typeof onStatus === 'function') onStatus(msg, type); };
+    if (!isFirebaseConfigured()) {
+      throw new Error('Falta configurar firebaseConfig en aulya-license-config.js.');
+    }
+    const cleanEmail = String(email || '').trim();
+    const cleanCode = String(code || '').trim().toUpperCase();
+    report('Comprobando credenciales...', 'info');
+    const auth = await ensureFirebase();
+    const result = await auth.signInWithEmailAndPassword(cleanEmail, String(password || ''));
+    const m = ensureModal();
+    report('Verificando licencia del centro en Aulya...', 'info');
+    await m._completeAuth(result.user, cleanCode);
+    return getStatus();
+  }
+
+  async function submitLicenseRequest(data) {
+    const planCode = data.planCode === 'pack_centro_anual' ? 'pack_centro_anual' : 'pass_centro_anual';
+    const planLabel = planCode === 'pack_centro_anual'
+      ? 'Pack Centro: Aulya Pass + Séneca Clic (59 €/curso · ahorra 29 €)'
+      : 'Aulya Pass · Licencia Centro Completo (39 €/curso · oferta lanzamiento)';
+    const supportEmail = cfg.contributeEmail || 'info@aulya.es';
+    const reqUrl = cfg.requestLicenseUrl || 'https://aulya.es/#contacto';
+    const payload = {
+      app: APP_ID,
+      sourceApp: APP_ID,
+      planCode,
+      planLabel,
+      name: String(data.name || '').trim(),
+      email: String(data.email || '').trim().toLowerCase(),
+      schoolName: String(data.schoolName || '').trim(),
+      city: String(data.city || '').trim(),
+      role: String(data.role || 'Equipo Directivo'),
+      phone: String(data.phone || '').trim(),
+      requestedAt: new Date().toISOString()
+    };
+
+    const subject = `[Aulya Pass · ${planCode === 'pack_centro_anual' ? 'Pack 59€' : 'Centro 39€'}] Solicitud de licencia — ${payload.schoolName || payload.name}`;
+    const body =
+      `Solicitud de licencia Aulya Pass\n` +
+      `-------------------------------------\n` +
+      `Modalidad: ${planLabel}\n` +
+      `Nombre: ${payload.name}\n` +
+      `Correo: ${payload.email}\n` +
+      `Centro: ${payload.schoolName} (${payload.city})\n` +
+      `Perfil: ${payload.role}\n` +
+      `Teléfono: ${payload.phone || 'No indicado'}\n`;
+    const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    try {
+      if (!isBackendConfigured()) throw new Error('NO_BACKEND');
+      const base = String(cfg.backendUrl || '').replace(/\/+$/, '');
+      const ep = cfg.requestLicenseEndpoint || '/api/suite/request-license';
+      const res = await fetch(`${base}${ep}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        return { ok: true, via: 'backend', payload, supportEmail, mailtoHref, reqUrl };
+      }
+      throw new Error(`HTTP_${res.status}`);
+    } catch {
+      return { ok: false, via: 'mailto', payload, supportEmail, mailtoHref, reqUrl };
+    }
+  }
+
+  function escapeHTML(str) {
+    return String(str || '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function initWelcomeGate() {
+    const screen = document.getElementById('aulyaWelcomeScreen');
+    if (!screen) return;
+
+    const tabLogin = document.getElementById('wTabLogin');
+    const tabBuy = document.getElementById('wTabBuy');
+    const paneLogin = document.getElementById('wPaneLogin');
+    const paneBuy = document.getElementById('wPaneBuy');
+    const jumpToBuyBtn = document.getElementById('wJumpToBuyBtn');
+
+    const emailForm = document.getElementById('wEmailForm');
+    const emailInput = document.getElementById('wEmailInput');
+    const passWrap = document.getElementById('wPassWrap');
+    const passInput = document.getElementById('wPassInput');
+    const codeWrap = document.getElementById('wCodeWrap');
+    const codeInput = document.getElementById('wCodeInput');
+    const togglePassBtn = document.getElementById('wTogglePassBtn');
+    const toggleCodeBtn = document.getElementById('wToggleCodeBtn');
+    const submitLoginBtn = document.getElementById('wSubmitLoginBtn');
+    const googleDirectBtn = document.getElementById('wGoogleDirectBtn');
+    const tryDemoBtn = document.getElementById('wTryDemoBtn');
+    const authStatus = document.getElementById('wAuthStatus');
+
+    const planCards = Array.from(screen.querySelectorAll('.w-plan-card'));
+    const buyForm = document.getElementById('wBuyForm');
+    const buyEmailInput = document.getElementById('wBuyEmail');
+    const buySubmitBtn = document.getElementById('wBuySubmitBtn');
+    const buySuccess = document.getElementById('wBuySuccess');
+
+    function setWelcomeStatus(msg, type) {
+      if (!authStatus) return;
+      if (!msg) {
+        authStatus.textContent = '';
+        authStatus.className = 'w-status hidden';
+        return;
+      }
+      authStatus.textContent = msg;
+      authStatus.className = 'w-status ' + (type === 'error' ? 'is-error' : 'is-info');
+    }
+
+    function switchTab(tab) {
+      const isBuy = tab === 'buy';
+      if (tabLogin) {
+        tabLogin.classList.toggle('is-active', !isBuy);
+        tabLogin.setAttribute('aria-selected', String(!isBuy));
+      }
+      if (tabBuy) {
+        tabBuy.classList.toggle('is-active', isBuy);
+        tabBuy.setAttribute('aria-selected', String(isBuy));
+      }
+      if (paneLogin) paneLogin.classList.toggle('hidden', isBuy);
+      if (paneBuy) paneBuy.classList.toggle('hidden', !isBuy);
+      setWelcomeStatus('', '');
+      if (isBuy && buyEmailInput && !buyEmailInput.value && emailInput && emailInput.value.trim()) {
+        buyEmailInput.value = emailInput.value.trim();
+      }
+    }
+
+    welcomeApi = { switchTab, setStatus: setWelcomeStatus };
+
+    if (tabLogin) tabLogin.addEventListener('click', () => switchTab('login'));
+    if (tabBuy) tabBuy.addEventListener('click', () => switchTab('buy'));
+    if (jumpToBuyBtn) jumpToBuyBtn.addEventListener('click', () => switchTab('buy'));
+
+    if (togglePassBtn && passWrap) {
+      togglePassBtn.addEventListener('click', () => {
+        const willShow = passWrap.classList.contains('hidden');
+        passWrap.classList.toggle('hidden', !willShow);
+        togglePassBtn.textContent = willShow ? 'Usar acceso rápido con Google' : 'Entrar con contraseña';
+        if (willShow && passInput) passInput.focus();
+      });
+    }
+
+    if (toggleCodeBtn && codeWrap) {
+      toggleCodeBtn.addEventListener('click', () => {
+        const willShow = codeWrap.classList.contains('hidden');
+        codeWrap.classList.toggle('hidden', !willShow);
+        toggleCodeBtn.textContent = willShow ? 'Ocultar código' : 'Tengo un código de centro';
+        if (willShow && codeInput) codeInput.focus();
+      });
+    }
+
+    if (tryDemoBtn) {
+      tryDemoBtn.addEventListener('click', () => {
+        setDemoDismissed(true);
+        syncWelcomeGateState();
+      });
+    }
+
+    async function runLogin(mode) {
+      const email = (emailInput ? emailInput.value : '').trim();
+      const code = (codeInput ? codeInput.value : '').trim().toUpperCase();
+      const usingPass = mode === 'form' && passWrap && !passWrap.classList.contains('hidden') && passInput && passInput.value;
+
+      if (submitLoginBtn) submitLoginBtn.disabled = true;
+      if (googleDirectBtn) googleDirectBtn.disabled = true;
+      try {
+        if (usingPass) {
+          await signInWithEmail(email, passInput.value, {
+            code,
+            onStatus: (m, t) => setWelcomeStatus(m, t)
+          });
+        } else {
+          await signInWithGoogle({
+            loginHint: email,
+            code,
+            onStatus: (m, t) => setWelcomeStatus(m, t)
+          });
+        }
+      } catch (err) {
+        setWelcomeStatus(err && err.message ? err.message : 'No se pudo completar el acceso.', 'error');
+      } finally {
+        if (submitLoginBtn) submitLoginBtn.disabled = false;
+        if (googleDirectBtn) googleDirectBtn.disabled = false;
+      }
+    }
+
+    if (emailForm) {
+      emailForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runLogin('form');
+      });
+    }
+
+    if (googleDirectBtn) {
+      googleDirectBtn.addEventListener('click', () => runLogin('google'));
+    }
+
+    planCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        planCards.forEach((c) => c.classList.remove('is-selected'));
+        card.classList.add('is-selected');
+        const radio = card.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+      });
+    });
+
+    if (buyForm) {
+      buyForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const checked = screen.querySelector('input[name="wPlan"]:checked');
+        const planCode = checked ? checked.value : 'pass_centro_anual';
+        if (buySubmitBtn) buySubmitBtn.disabled = true;
+        try {
+          const res = await submitLicenseRequest({
+            planCode,
+            name: document.getElementById('wBuyName').value,
+            email: document.getElementById('wBuyEmail').value,
+            schoolName: document.getElementById('wBuySchool').value,
+            city: document.getElementById('wBuyCity').value,
+            role: document.getElementById('wBuyRole').value,
+            phone: document.getElementById('wBuyPhone').value
+          });
+          buyForm.classList.add('hidden');
+          if (buySuccess) {
+            if (res.ok) {
+              buySuccess.innerHTML = `
+                <strong>✓ ¡Solicitud registrada correctamente!</strong>
+                <span>Hemos recibido tu solicitud para <b>${escapeHTML(res.payload.schoolName)}</b>. Te enviaremos el código de activación del centro a <b>${escapeHTML(res.payload.email)}</b>.</span>
+                <button type="button" id="wSuccessHaveCodeBtn" class="w-buy-banner-btn" style="align-self:flex-start;">Ya tengo mi código →</button>
+              `;
+            } else {
+              buySuccess.innerHTML = `
+                <strong>Tu solicitud de licencia está lista</strong>
+                <span>Envíala en un clic desde tu correo para recibir tu código de activación cuanto antes en <b>${escapeHTML(res.payload.email)}</b>.</span>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <a href="${res.mailtoHref}" class="w-buy-banner-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Enviar por correo (${escapeHTML(res.supportEmail)})</a>
+                  <button type="button" id="wSuccessHaveCodeBtn" class="w-text-link">Ya tengo código</button>
+                </div>
+              `;
+            }
+            buySuccess.classList.remove('hidden');
+            const backBtn = document.getElementById('wSuccessHaveCodeBtn');
+            if (backBtn) {
+              backBtn.addEventListener('click', () => {
+                buySuccess.classList.add('hidden');
+                buyForm.classList.remove('hidden');
+                switchTab('login');
+                if (codeWrap) codeWrap.classList.remove('hidden');
+                if (codeInput) codeInput.focus();
+              });
+            }
+          }
+        } finally {
+          if (buySubmitBtn) buySubmitBtn.disabled = false;
+        }
+      });
+    }
   }
 
   async function silentVerifyTabletIfNeeded() {
@@ -400,11 +793,16 @@
           sessionStorage.removeItem(PENDING_CODE_KEY);
         } catch {}
         const m = ensureModal();
-        m.hidden = false;
         try {
           await m._completeAuth(res.user, pendingCode);
         } catch (err) {
-          m._setStatus(err && err.message ? err.message : 'No se pudo verificar la licencia.', 'error');
+          if (welcomeApi) {
+            openWelcomeScreen('login', '');
+            welcomeApi.setStatus(err && err.message ? err.message : 'No se pudo verificar la licencia.', 'error');
+          } else {
+            m.hidden = false;
+            m._setStatus(err && err.message ? err.message : 'No se pudo verificar la licencia.', 'error');
+          }
         }
       }
     } catch {}
@@ -415,6 +813,10 @@
     isConfigured: () => isFirebaseConfigured() && isBackendConfigured(),
     getStatus,
     openAuthModal,
+    openWelcomeScreen,
+    signInWithGoogle,
+    signInWithEmail,
+    submitLicenseRequest,
     signOut,
     refreshBanner: renderDemoBanner,
     onChange(fn) {
@@ -424,7 +826,9 @@
   };
 
   function start() {
+    initWelcomeGate();
     renderDemoBanner();
+    syncWelcomeGateState();
     silentVerifyTabletIfNeeded();
     bootFirebaseAndRedirect();
   }

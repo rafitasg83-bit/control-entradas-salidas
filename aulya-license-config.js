@@ -8,6 +8,8 @@ window.AULYA_LICENSE_CONFIG = {
   iconUrl: './icons/icon-192.png?v=3',
   demoModeEnabled: true,
   demoMaxRecords: 5,
+  allowedTrialDomains: ['g.educaand.es'],
+  superLicenseEmails: ['rafita.sg83@gmail.com'],
   demoBannerText: 'Hasta 5 registros locales de prueba (Drive y Excel requieren licencia de centro)',
   demoModalHeadline: 'Activa Aulya Pass en esta tablet',
   demoModalSubtitle: 'Solo la dirección activa la tablet una vez con su cuenta @g.educaand.es y el código del centro. Las familias nunca tienen que iniciar sesión.',
@@ -21,5 +23,7 @@ window.AULYA_LICENSE_CONFIG = {
   },
   backendUrl: 'https://app.aulya.es',
   verifyEndpoint: '/api/suite/verify-access',
-  requestLicenseUrl: 'https://aulya.es/#contacto'
+  requestLicenseEndpoint: '/api/suite/request-license',
+  requestLicenseUrl: 'https://aulya.es/#contacto',
+  contributeEmail: 'info@aulya.es'
 };
