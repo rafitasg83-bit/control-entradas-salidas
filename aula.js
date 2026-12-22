@@ -47,6 +47,7 @@
     standbyStatusText: $('standbyStatusText'),
     btnTestAlert: $('btnTestAlert'),
     btnChangeClassroom: $('btnChangeClassroom'),
+    standbyDiagMeta: $('standbyDiagMeta'),
     todayCard: $('todayCard'),
     todayCardTitle: $('todayCardTitle'),
     todayList: $('todayList'),
@@ -57,6 +58,7 @@
     config: null, // { channelId, course, schoolName, stages, lines }
     schoolContext: null, // { channelId, schoolName, stages, lines } para el selector en 1 toque
     manualSetupForced: false,
+    swReg: null,
     todayIso: API.toLocalISODate(),
     deviceId: API.getOrCreateDeviceId(),
     deviceType: API.detectDeviceType(),
@@ -150,9 +152,11 @@
         await Notification.requestPermission();
       } catch {}
     }
+    await registerServiceWorker();
     requestWakeLock();
     if (state.soundEnabled) API.playClassroomChime('ack');
     updateActivationBanner();
+    updateStandbyDiagMeta();
     showToast('Avisos activados en esta pantalla');
   }
 
@@ -249,24 +253,74 @@
   }
 
   // ========================================================================
-  // Notificación del sistema (EducaAndOS / Android / Chrome / Firefox)
+  // Service Worker + Notificación del sistema (Android Panel & EducaAndOS)
   // ========================================================================
-  function fireSystemNotification(title, body, tag) {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  async function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return null;
     try {
-      const notif = new Notification(title, {
-        body,
-        icon: 'icons/icon-192.png?v=3',
-        badge: 'icons/favicon-32.png?v=3',
-        tag: tag || 'aulya-pass-alert',
-        renotify: true,
-        requireInteraction: true
-      });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=1');
+      state.swReg = reg;
+      updateStandbyDiagMeta();
+      return reg;
+    } catch {
+      return null;
+    }
+  }
+
+  function updateStandbyDiagMeta() {
+    if (!dom.standbyDiagMeta || !state.config) return;
+    const chTail = String(state.config.channelId || '').slice(-6);
+    const notifPerm = !('Notification' in window)
+      ? 'No soportadas'
+      : (Notification.permission === 'granted'
+          ? '✓ Activas'
+          : (Notification.permission === 'denied' ? '🚫 Bloqueadas en navegador' : '⚠️ Pendientes de activar'));
+    const swStatus = state.swReg ? 'SW listo' : 'Modo estándar';
+    dom.standbyDiagMeta.textContent = `Canal …${chTail} · Notificaciones: ${notifPerm} · ${swStatus}`;
+  }
+
+  async function fireSystemNotification(title, body, tag) {
+    if (!('Notification' in window)) {
+      return { ok: false, reason: 'unsupported' };
+    }
+    if (Notification.permission !== 'granted') {
+      return { ok: false, reason: Notification.permission };
+    }
+
+    const options = {
+      body,
+      icon: 'icons/icon-192.png?v=3',
+      badge: 'icons/favicon-32.png?v=3',
+      tag: tag || 'aulya-pass-alert',
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [220, 100, 220],
+      data: { url: window.location.href }
+    };
+
+    // 1. En Android Chrome/Chromium (paneles interactivos y tablets),
+    //    new Notification() lanza Illegal constructor: hay que usar ServiceWorker.showNotification()
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = state.swReg || (await registerServiceWorker()) || (await navigator.serviceWorker.ready);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return { ok: true, via: 'service-worker' };
+        }
+      } catch {}
+    }
+
+    // 2. Respaldo directo para escritorio (Firefox / Chromium EducaAndOS)
+    try {
+      const notif = new Notification(title, options);
       notif.onclick = () => {
         try { window.focus(); } catch {}
         notif.close();
       };
-    } catch {}
+      return { ok: true, via: 'window' };
+    } catch (err) {
+      return { ok: false, reason: (err && err.message) || 'error' };
+    }
   }
 
   function clearRemindersFor(alertId) {
@@ -562,6 +616,7 @@
     dom.courseTitle.textContent = state.config.course;
     dom.schoolSub.textContent = `${state.config.schoolName || 'Aulya Pass'} · Pantalla de aula`;
     updateActivationBanner();
+    updateStandbyDiagMeta();
 
     const courseSlug = API.slugifyCourse(state.config.course);
     state.unsubAlerts = API.subscribeClassroomAlerts(
@@ -575,6 +630,7 @@
       },
       (status) => {
         updateConnectionUI(status);
+        updateStandbyDiagMeta();
       }
     );
 
@@ -610,12 +666,19 @@
     dom.btnTestAlert.addEventListener('click', async () => {
       await activateAudioAndNotifications();
       if (state.soundEnabled) API.playClassroomChime('alert');
-      fireSystemNotification(
+      const res = await fireSystemNotification(
         `🔔 Prueba de aviso · ${(state.config && state.config.course) || 'Aula'}`,
         'Mateo F. L. — Debe bajar a Secretaría / Conserjería (prueba)',
         'aulya-pass-test'
       );
-      showToast('Prueba enviada: comprueba el sonido y la notificación');
+      updateStandbyDiagMeta();
+      if (res && res.ok) {
+        showToast('✓ Prueba enviada: timbre y notificación activos');
+      } else if (res && res.reason === 'denied') {
+        showToast('⚠️ Notificaciones bloqueadas: actívalas en Chrome/Android');
+      } else {
+        showToast('Timbre probado · Revisa los permisos de notificación en Android');
+      }
     });
 
     dom.btnChangeClassroom.addEventListener('click', () => {
@@ -736,6 +799,7 @@
     applySoundToggle(localStorage.getItem(SOUND_KEY) !== '0');
     applyCompact(localStorage.getItem(COMPACT_KEY) === '1');
 
+    registerServiceWorker();
     state.config = loadClassroomConfig();
     bindEvents();
     updateClock();
