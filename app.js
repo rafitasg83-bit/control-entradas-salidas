@@ -178,9 +178,22 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       pin: '1234',
       lateAlertEnabled: true,
       lateCutoff: '09:10',
-      lateMonthlyLimit: 5
+      lateMonthlyLimit: 5,
+      classroomAlertsEnabled: true,
+      classroomChannelId: ''
     },
     adminUnlocked: false,
+    quickAlertGroup: 'A',
+    quickAlertDestination: 'Secretaría / Conserjería',
+    liveAlerts: [],
+    livePresenceDocs: [],
+    alertsConnStatus: 'connecting',
+    lastConfirmedAlertId: '',
+    alertsDayIso: '',
+    unsubSchoolAlerts: null,
+    unsubSchoolPresence: null,
+    presenceTickTimer: null,
+    firestoreRulesText: '',
     filters: {
       search: '',
       course: '',
@@ -203,10 +216,14 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   const dom = {
     schoolNameDisplay: $('schoolNameDisplay'),
     tabBtnRegistro: $('tabBtnRegistro'),
+    tabBtnAvisos: $('tabBtnAvisos'),
     tabBtnHistorial: $('tabBtnHistorial'),
+    navAvisosLockIcon: $('navAvisosLockIcon'),
+    pendingAlertsBadge: $('pendingAlertsBadge'),
     navHistorialLockIcon: $('navHistorialLockIcon'),
     todayCountBadge: $('todayCountBadge'),
     viewRegistro: $('viewRegistro'),
+    viewAvisos: $('viewAvisos'),
     viewHistorial: $('viewHistorial'),
 
     btnLockSession: $('btnLockSession'),
@@ -243,6 +260,11 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     signatureCanvas: $('signatureCanvas'),
     btnClearSignature: $('btnClearSignature'),
     errorSignature: $('errorSignature'),
+    salidaAlertStrip: $('salidaAlertStrip'),
+    salidaCoursePresencePill: $('salidaCoursePresencePill'),
+    salidaAlertPreview: $('salidaAlertPreview'),
+    salidaAlertSwitchWrap: $('salidaAlertSwitchWrap'),
+    toggleNotifyThisExit: $('toggleNotifyThisExit'),
     btnSubmitRecord: $('btnSubmitRecord'),
     submitBtnLabel: $('submitBtnLabel'),
 
@@ -260,6 +282,27 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     recentTodayList: $('recentTodayList'),
     btnSeeAllHistory: $('btnSeeAllHistory'),
     privacyFooter: $('privacyFooter'),
+
+    avisosConnPill: $('avisosConnPill'),
+    avisosConnLabel: $('avisosConnLabel'),
+    btnOpenClassroomLinks: $('btnOpenClassroomLinks'),
+    avisosRulesWarning: $('avisosRulesWarning'),
+    btnOpenRulesInSettings: $('btnOpenRulesInSettings'),
+    quickAlertForm: $('quickAlertForm'),
+    quickAlertStudent: $('quickAlertStudent'),
+    quickStudentSuggestions: $('quickStudentSuggestions'),
+    quickAlertMaskedPreview: $('quickAlertMaskedPreview'),
+    quickCourseRow: $('quickCourseRow'),
+    quickAlertCourse: $('quickAlertCourse'),
+    quickGroupSegmented: $('quickGroupSegmented'),
+    quickCourseOnlineBadge: $('quickCourseOnlineBadge'),
+    quickAlertDestGroup: $('quickAlertDestGroup'),
+    btnSendQuickAlert: $('btnSendQuickAlert'),
+    todayAlertsTitle: $('todayAlertsTitle'),
+    todayAlertsCounterPill: $('todayAlertsCounterPill'),
+    todayAlertsList: $('todayAlertsList'),
+    onlineClassroomsSummary: $('onlineClassroomsSummary'),
+    classroomsPresenceGrid: $('classroomsPresenceGrid'),
 
     demoBanner: $('demoBanner'),
     btnClearDemo: $('btnClearDemo'),
@@ -294,6 +337,14 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     settingsStagesGroup: $('settingsStagesGroup'),
     settingsLinesGroup: $('settingsLinesGroup'),
     btnCopySchoolShareLink: $('btnCopySchoolShareLink'),
+    toggleClassroomAlertsEnabled: $('toggleClassroomAlertsEnabled'),
+    inputClassroomChannel: $('inputClassroomChannel'),
+    settingsAlertsStatus: $('settingsAlertsStatus'),
+    btnOpenLinksFromSettings: $('btnOpenLinksFromSettings'),
+    btnRegenerateChannel: $('btnRegenerateChannel'),
+    firestoreRulesDetails: $('firestoreRulesDetails'),
+    btnCopyFirestoreRules: $('btnCopyFirestoreRules'),
+    firestoreRulesPreview: $('firestoreRulesPreview'),
     inputScriptUrl: $('inputScriptUrl'),
     btnSaveAndTestDrive: $('btnSaveAndTestDrive'),
     btnSyncPending: $('btnSyncPending'),
@@ -313,6 +364,12 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     btnSettingsExportCsv: $('btnSettingsExportCsv'),
     btnExportJson: $('btnExportJson'),
     btnResetAllData: $('btnResetAllData'),
+
+    classroomLinksModal: $('classroomLinksModal'),
+    btnCloseClassroomLinks: $('btnCloseClassroomLinks'),
+    btnCopyAllClassroomLinks: $('btnCopyAllClassroomLinks'),
+    btnPrintClassroomQrs: $('btnPrintClassroomQrs'),
+    classroomLinksGrid: $('classroomLinksGrid'),
 
     signatureModal: $('signatureModal'),
     btnCloseSignatureModal: $('btnCloseSignatureModal'),
@@ -1099,6 +1156,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.btnSubmitRecord.classList.toggle('is-entrada', isEntrada);
     dom.btnSubmitRecord.classList.toggle('is-salida', !isEntrada);
     dom.submitBtnLabel.textContent = isEntrada ? 'Registrar Entrada' : 'Registrar Salida';
+    updateSalidaAlertStripUI();
   }
 
   const ALL_GROUPS = ['A', 'B', 'C', 'D'];
@@ -1108,11 +1166,34 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     return count === 1 ? [] : ALL_GROUPS.slice(0, count);
   }
 
+  function getAllConfiguredClassrooms() {
+    const enabledStages = Array.isArray(state.settings.stages) && state.settings.stages.length > 0
+      ? state.settings.stages
+      : ['infantil', 'primaria'];
+    const groups = getActiveGroups();
+    const list = [];
+    for (const key of ['infantil', 'primaria', 'eso', 'bachillerato']) {
+      if (!enabledStages.includes(key)) continue;
+      const cfg = STAGE_COURSES[key];
+      for (const course of cfg.courses) {
+        if (groups.length === 0) {
+          list.push(course);
+        } else {
+          for (const g of groups) {
+            list.push(`${course} ${g}`);
+          }
+        }
+      }
+    }
+    return list;
+  }
+
   function renderCourseAndGroupControls() {
     const enabledStages = Array.isArray(state.settings.stages) && state.settings.stages.length > 0
       ? state.settings.stages
       : ['infantil', 'primaria'];
     const prevCourse = dom.selectCourse.value;
+    const prevQuickCourse = dom.quickAlertCourse ? dom.quickAlertCourse.value : '';
 
     const optgroupsHtml = ['infantil', 'primaria', 'eso', 'bachillerato']
       .filter((key) => enabledStages.includes(key))
@@ -1130,11 +1211,21 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.selectCourse.value = prevCourse;
     }
 
+    if (dom.quickAlertCourse) {
+      dom.quickAlertCourse.innerHTML = `<option value="">Curso…</option>${optgroupsHtml}`;
+      if (Array.from(dom.quickAlertCourse.options).some((o) => o.value === prevQuickCourse)) {
+        dom.quickAlertCourse.value = prevQuickCourse;
+      }
+    }
+
     const groups = getActiveGroups();
     if (groups.length === 0) {
       dom.courseRow.classList.add('is-single-line');
       dom.groupSegmented.hidden = true;
       state.group = '';
+      if (dom.quickCourseRow) dom.quickCourseRow.classList.add('is-single-line');
+      if (dom.quickGroupSegmented) dom.quickGroupSegmented.hidden = true;
+      state.quickAlertGroup = '';
     } else {
       dom.courseRow.classList.remove('is-single-line');
       dom.groupSegmented.hidden = false;
@@ -1147,13 +1238,32 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.groupSegmented.querySelectorAll('.group-seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => selectGroup(btn.dataset.group));
       });
+
+      if (dom.quickCourseRow && dom.quickGroupSegmented) {
+        dom.quickCourseRow.classList.remove('is-single-line');
+        dom.quickGroupSegmented.hidden = false;
+        if (!groups.includes(state.quickAlertGroup)) state.quickAlertGroup = groups[0];
+        dom.quickGroupSegmented.innerHTML = groups
+          .map(
+            (g) => `<button type="button" class="group-seg-btn${g === state.quickAlertGroup ? ' is-selected' : ''}" data-qgroup="${g}" aria-pressed="${g === state.quickAlertGroup}">${g}</button>`
+          )
+          .join('');
+        dom.quickGroupSegmented.querySelectorAll('.group-seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectQuickAlertGroup(btn.dataset.qgroup));
+        });
+      }
     }
+
+    updateSalidaAlertStripUI();
+    updateQuickCoursePresenceBadge();
+    renderClassroomsPresenceGrid();
   }
 
   function selectGroup(value) {
     const groups = getActiveGroups();
     if (groups.length === 0) {
       state.group = '';
+      updateSalidaAlertStripUI();
       return;
     }
     state.group = groups.includes(value) ? value : groups[0];
@@ -1162,6 +1272,25 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       btn.classList.toggle('is-selected', active);
       btn.setAttribute('aria-pressed', String(active));
     });
+    updateSalidaAlertStripUI();
+  }
+
+  function selectQuickAlertGroup(value) {
+    const groups = getActiveGroups();
+    if (groups.length === 0) {
+      state.quickAlertGroup = '';
+      updateQuickCoursePresenceBadge();
+      return;
+    }
+    state.quickAlertGroup = groups.includes(value) ? value : groups[0];
+    if (dom.quickGroupSegmented) {
+      dom.quickGroupSegmented.querySelectorAll('.group-seg-btn').forEach((btn) => {
+        const active = btn.dataset.qgroup === state.quickAlertGroup;
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    updateQuickCoursePresenceBadge();
   }
 
   function selectRelationship(value) {
@@ -1280,12 +1409,45 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
     state.records.unshift(record);
     saveRecords();
+    const shouldNotifyClassroom =
+      record.type === 'salida' &&
+      state.settings.classroomAlertsEnabled !== false &&
+      window.AulyaClassroomAlerts &&
+      (isLocked() || !dom.toggleNotifyThisExit || dom.toggleNotifyThisExit.checked);
+
     const lateWarning = evaluateLateAlertForRecord(record);
-    showConfirmation(record, lateWarning);
+    showConfirmation(record, lateWarning, shouldNotifyClassroom);
     renderAll();
 
     if (lateWarning) {
       openLateAlertModal(record, lateWarning);
+    }
+
+    // Enviar aviso en tiempo real al aula (solo nombre e iniciales RGPD)
+    if (shouldNotifyClassroom) {
+      const channelId = ensureClassroomChannelId();
+      window.AulyaClassroomAlerts.sendAlert({
+        channelId,
+        studentFullName: record.student,
+        course: record.course,
+        source: 'salida',
+        destination: 'Secretaría / Conserjería',
+        recordId: record.id
+      })
+        .then((res) => {
+          if (res && res.alert) {
+            record.alertId = res.alert.id;
+            state.lastConfirmedAlertId = res.alert.id;
+            saveRecords();
+          }
+          updateReceiptAlertStatusUI(record, res);
+          renderHistory();
+        })
+        .catch(() => {
+          updateReceiptAlertStatusUI(record, { ok: false });
+        });
+    } else {
+      state.lastConfirmedAlertId = '';
     }
 
     // Sincronizar en segundo plano si Google Drive está configurado
@@ -1380,7 +1542,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     }
   }
 
-  function showConfirmation(record, lateWarning = null) {
+  function showConfirmation(record, lateWarning = null, willNotifyClassroom = false) {
     const isEntrada = record.type === 'entrada';
     dom.entryForm.hidden = true;
     dom.confirmationView.hidden = false;
@@ -1394,6 +1556,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       ? 'Sincronizando con Google Drive…'
       : 'Guardado en el dispositivo';
 
+    const maskedPreview = window.AulyaClassroomAlerts
+      ? window.AulyaClassroomAlerts.maskStudentName(record.student)
+      : record.student;
+
     const rows = [
       ['Alumno/a', record.student],
       ['Curso', record.course],
@@ -1402,6 +1568,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       ['Movimiento', isEntrada ? 'Entrada al centro' : 'Salida del centro'],
       ['Fecha y hora', `${formatDisplayDate(record.date)} · ${record.time}`],
       ...(record.notes ? [['Observaciones', record.notes]] : []),
+      ...(willNotifyClassroom
+        ? [['Aviso al aula', `<span id="receiptAlertStatus">🔔 Enviando aviso a ${escapeHtml(record.course)} (${escapeHtml(maskedPreview)})…</span>`]]
+        : []),
       ['Almacenamiento', `<span id="receiptSyncStatus">${syncText}</span>`]
     ];
 
@@ -1426,7 +1595,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
           ([k, v]) => `
         <div class="receipt-row">
           <span class="receipt-key">${escapeHtml(k)}</span>
-          <span class="receipt-val">${k === 'Almacenamiento' ? v : escapeHtml(v)}</span>
+          <span class="receipt-val">${(k === 'Almacenamiento' || k === 'Aviso al aula') ? v : escapeHtml(v)}</span>
         </div>`
         )
         .join('') +
@@ -1694,12 +1863,26 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.emptyHistoryState.hidden = true;
     dom.tableContainer.style.display = '';
 
+    const todayIso = toLocalISODate(new Date());
+
     // Desktop table rows
     dom.recordsTableBody.innerHTML = filtered
       .map((r) => {
         const isEntrada = r.type === 'entrada';
         const lateTag = isLateEntry(r)
           ? `<span class="badge-late" title="Entrada posterior a las ${escapeHtml(getLateCutoff())}">Retraso</span>`
+          : '';
+        const linkedAlert = (!isEntrada && r.date === todayIso) ? findAlertForRecord(r) : null;
+        let alertStatusTag = '';
+        if (linkedAlert) {
+          if (linkedAlert.status === 'acknowledged') {
+            alertStatusTag = `<span class="history-alert-chip is-acknowledged" title="Confirmado en el aula">✓ Ya baja${linkedAlert.acknowledgedTime ? ` ${escapeHtml(linkedAlert.acknowledgedTime)}` : ''}</span>`;
+          } else if (linkedAlert.status === 'pending') {
+            alertStatusTag = `<span class="history-alert-chip is-pending" title="Esperando confirmación en el aula">🔔 Avisado</span>`;
+          }
+        }
+        const notifyRowBtn = (!isEntrada && r.date === todayIso && window.AulyaClassroomAlerts)
+          ? `<button type="button" class="row-notify-btn" data-notify-rec-id="${escapeHtml(r.id)}" title="Enviar o reenviar aviso al aula">${linkedAlert && linkedAlert.status === 'pending' ? 'Reavisar' : '🔔 Aula'}</button>`
           : '';
         const syncHtml = r.synced
           ? `<span class="sync-icon is-synced" title="Sincronizado en Google Drive">
@@ -1728,7 +1911,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
           <td>
             <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
               ${isEntrada ? 'Entrada' : 'Salida'}
-            </span>${lateTag}
+            </span>${lateTag}${alertStatusTag}
           </td>
           <td class="cell-primary">${escapeHtml(r.student)}</td>
           <td><span class="badge badge-course">${escapeHtml(r.course)}</span></td>
@@ -1738,7 +1921,8 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
           <td>${sigCellHtml}</td>
           <td><div class="cell-note" title="${escapeHtml(r.notes || '')}">${escapeHtml(r.notes || '—')}</div></td>
           <td>${syncHtml}</td>
-          <td>
+          <td style="white-space: nowrap;">
+            ${notifyRowBtn}
             <button type="button" class="row-delete-btn" data-delete-id="${escapeHtml(r.id)}" title="Eliminar registro" aria-label="Eliminar registro">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/>
@@ -1756,6 +1940,12 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       .map((r) => {
         const isEntrada = r.type === 'entrada';
         const lateTag = isLateEntry(r) ? '<span class="badge-late">Retraso</span>' : '';
+        const linkedAlert = (!isEntrada && r.date === todayIso) ? findAlertForRecord(r) : null;
+        const alertTag = linkedAlert
+          ? (linkedAlert.status === 'acknowledged'
+              ? `<span class="history-alert-chip is-acknowledged">✓ Ya baja</span>`
+              : (linkedAlert.status === 'pending' ? `<span class="history-alert-chip is-pending">🔔 Avisado</span>` : ''))
+          : '';
         const sigBtn = r.signatureDataUrl
           ? `<button type="button" class="sig-thumb-btn" data-view-sig="${escapeHtml(r.id)}" style="margin-top: 4px; width: fit-content;">
               <img class="sig-mini-preview" src="${r.signatureDataUrl}" alt="Firma" />
@@ -1768,7 +1958,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
             <div>
               <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-salida'}">
                 ${isEntrada ? 'Entrada' : 'Salida'}
-              </span>${lateTag}
+              </span>${lateTag}${alertTag}
             </div>
             <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;">
               ${escapeHtml(formatDisplayDate(r.date))} · ${escapeHtml(r.time.slice(0, 5))}
@@ -1790,6 +1980,38 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       btn.addEventListener('click', () => {
         const rec = state.records.find((r) => r.id === btn.dataset.viewSig);
         if (rec) openSignatureModal(rec);
+      });
+    });
+
+    // Attach classroom re-notify listeners
+    dom.recordsTableBody.querySelectorAll('[data-notify-rec-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rec = state.records.find((r) => r.id === btn.dataset.notifyRecId);
+        if (!rec || !window.AulyaClassroomAlerts) return;
+        const linked = findAlertForRecord(rec);
+        const channelId = ensureClassroomChannelId();
+        if (linked && linked.status === 'pending') {
+          await window.AulyaClassroomAlerts.remindAlert({
+            channelId,
+            alertId: linked.id,
+            currentRemindCount: linked.remindCount || 0
+          });
+          showToast(`Reaviso enviado a ${rec.course}`);
+        } else {
+          const res = await window.AulyaClassroomAlerts.sendAlert({
+            channelId,
+            studentFullName: rec.student,
+            course: rec.course,
+            source: 'salida',
+            destination: 'Secretaría / Conserjería',
+            recordId: rec.id
+          });
+          if (res && res.alert) {
+            rec.alertId = res.alert.id;
+            saveRecords();
+          }
+          showToast(`Aviso enviado a ${rec.course} (${window.AulyaClassroomAlerts.maskStudentName(rec.student)})`);
+        }
       });
     });
 
@@ -1819,6 +2041,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     renderHistory();
     updateDriveStatusUI();
     updateSecurityUI();
+    updateSalidaAlertStripUI();
+    renderLiveAlertsPanel();
+    renderClassroomsPresenceGrid();
     if (window.AULYA_LICENSE_CONFIG) {
       const demoLimit = window.AULYA_LICENSE_CONFIG.demoMaxRecords || 5;
       window.AULYA_LICENSE_CONFIG.getDemoBannerText = () =>
@@ -1848,18 +2073,22 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     const locked = isLocked();
     const privateMode = isPrivacyActive();
 
+    if (dom.navAvisosLockIcon) dom.navAvisosLockIcon.hidden = !locked;
     dom.navHistorialLockIcon.hidden = !locked;
     dom.todayCountBadge.hidden = locked;
     dom.btnLockSession.hidden = !(state.settings.pinEnabled && state.adminUnlocked);
     dom.recentTodayCard.hidden = privateMode;
     dom.privacyFooter.hidden = !locked;
     dom.btnGoToHistoryFromConfirm.hidden = locked;
+    updateSalidaAlertStripUI();
+    updatePendingAlertsBadge();
   }
 
   function lockAdminSession(silent = false) {
     state.adminUnlocked = false;
     closeSettingsModal();
     closeSignatureModal();
+    closeClassroomLinksModal();
     if (state.activeTab !== 'registro') {
       applyTabView('registro');
     }
@@ -2044,17 +2273,28 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   function applyTabView(tab) {
     state.activeTab = tab;
     const isReg = tab === 'registro';
+    const isAvisos = tab === 'avisos';
+    const isHist = tab === 'historial';
 
     dom.tabBtnRegistro.classList.toggle('is-active', isReg);
     dom.tabBtnRegistro.setAttribute('aria-selected', String(isReg));
-    dom.tabBtnHistorial.classList.toggle('is-active', !isReg);
-    dom.tabBtnHistorial.setAttribute('aria-selected', String(!isReg));
+    if (dom.tabBtnAvisos) {
+      dom.tabBtnAvisos.classList.toggle('is-active', isAvisos);
+      dom.tabBtnAvisos.setAttribute('aria-selected', String(isAvisos));
+    }
+    dom.tabBtnHistorial.classList.toggle('is-active', isHist);
+    dom.tabBtnHistorial.setAttribute('aria-selected', String(isHist));
 
     dom.viewRegistro.hidden = !isReg;
-    dom.viewHistorial.hidden = isReg;
+    if (dom.viewAvisos) dom.viewAvisos.hidden = !isAvisos;
+    dom.viewHistorial.hidden = !isHist;
 
     if (isReg) {
       setTimeout(resizeSignatureCanvas, 30);
+    } else if (isAvisos) {
+      renderLiveAlertsPanel();
+      renderClassroomsPresenceGrid();
+      updateQuickCoursePresenceBadge();
     } else {
       renderHistory();
     }
@@ -2063,6 +2303,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   function switchTab(tab) {
     if (tab === 'historial') {
       requirePinThen(() => applyTabView('historial'), 'Introduce el PIN para ver el historial del centro');
+      return;
+    }
+    if (tab === 'avisos') {
+      requirePinThen(() => applyTabView('avisos'), 'Introduce el PIN para abrir el panel de avisos a aulas');
       return;
     }
     // Al volver a Registro, bloquear automáticamente para dejar la tablet lista para familias
@@ -2134,6 +2378,16 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if (Number.isFinite(Number(payload.lateMonthlyLimit)) && Number(payload.lateMonthlyLimit) >= 1) {
         state.settings.lateMonthlyLimit = Number(payload.lateMonthlyLimit);
       }
+      if (typeof payload.classroomAlertsEnabled === 'boolean') {
+        state.settings.classroomAlertsEnabled = payload.classroomAlertsEnabled;
+      }
+      if (
+        typeof payload.classroomChannelId === 'string' &&
+        window.AulyaClassroomAlerts &&
+        window.AulyaClassroomAlerts.isValidChannelId(payload.classroomChannelId)
+      ) {
+        state.settings.classroomChannelId = payload.classroomChannelId.trim();
+      }
       saveSettings();
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2146,7 +2400,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     }
   }
 
-  function openSettingsModal() {
+  function openSettingsModal(expandFirestoreRules = false) {
     requirePinThen(() => {
       dom.inputSchoolName.value = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
       dom.inputScriptUrl.value = state.settings.scriptUrl || '';
@@ -2155,6 +2409,17 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.toggleLateAlertEnabled.checked = state.settings.lateAlertEnabled !== false;
       dom.inputLateCutoff.value = getLateCutoff();
       dom.inputLateLimit.value = String(getLateMonthlyLimit());
+      if (dom.toggleClassroomAlertsEnabled) {
+        dom.toggleClassroomAlertsEnabled.checked = state.settings.classroomAlertsEnabled !== false;
+      }
+      if (dom.inputClassroomChannel) {
+        dom.inputClassroomChannel.value = ensureClassroomChannelId();
+      }
+      if (dom.firestoreRulesDetails) {
+        dom.firestoreRulesDetails.open = Boolean(expandFirestoreRules);
+      }
+      loadFirestoreRulesPreview();
+      updateAlertsConnectionUI(state.alertsConnStatus);
       dom.inputNewPin.value = '';
       dom.inputConfirmPin.value = '';
       dom.pinChangeMsg.textContent = '';
@@ -2170,6 +2435,477 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
   function closeSettingsModal() {
     dom.settingsModal.hidden = true;
+  }
+
+  // ========================================================================
+  // Avisos a Aulas en Tiempo Real (Firebase Firestore · RGPD Iniciales)
+  // ========================================================================
+  function ensureClassroomChannelId() {
+    const api = window.AulyaClassroomAlerts;
+    if (!api) return '';
+    if (api.isValidChannelId(state.settings.classroomChannelId)) {
+      return state.settings.classroomChannelId;
+    }
+    state.settings.classroomChannelId = api.generateChannelId();
+    saveSettings();
+    return state.settings.classroomChannelId;
+  }
+
+  function getOnlineClassroomsMap() {
+    if (!window.AulyaClassroomAlerts) return new Map();
+    return window.AulyaClassroomAlerts.computeOnlineMap(state.livePresenceDocs, Date.now());
+  }
+
+  function formatPresenceDevicesLabel(entry) {
+    if (!entry || !entry.devices || entry.devices.length === 0) return 'Sin pantalla abierta';
+    const api = window.AulyaClassroomAlerts;
+    if (entry.devices.length === 1) {
+      return api.getDeviceTypeLabel(entry.devices[0].deviceType);
+    }
+    const labels = Array.from(new Set(entry.devices.map((d) => api.getDeviceTypeLabel(d.deviceType))));
+    return `${entry.devices.length} pantallas (${labels.join(' + ')})`;
+  }
+
+  function findAlertForRecord(record) {
+    if (!record) return null;
+    if (record.alertId) {
+      const byId = state.liveAlerts.find((a) => a.id === record.alertId);
+      if (byId) return byId;
+    }
+    return state.liveAlerts.find((a) => a.recordId && a.recordId === record.id) || null;
+  }
+
+  function updatePendingAlertsBadge() {
+    if (!dom.pendingAlertsBadge) return;
+    const locked = isLocked();
+    const pendingCount = state.liveAlerts.filter((a) => a.status === 'pending').length;
+    dom.pendingAlertsBadge.textContent = String(pendingCount);
+    dom.pendingAlertsBadge.hidden = locked || pendingCount === 0;
+  }
+
+  function updateAlertsConnectionUI(status) {
+    state.alertsConnStatus = status || 'connecting';
+    if (dom.avisosConnPill && dom.avisosConnLabel) {
+      dom.avisosConnPill.classList.remove('is-online', 'is-error');
+      if (status === 'connected') {
+        dom.avisosConnPill.classList.add('is-online');
+        dom.avisosConnLabel.textContent = 'Tiempo real activo';
+      } else if (status === 'permission-denied') {
+        dom.avisosConnPill.classList.add('is-error');
+        dom.avisosConnLabel.textContent = 'Reglas Firestore pendientes';
+      } else if (status === 'error') {
+        dom.avisosConnPill.classList.add('is-error');
+        dom.avisosConnLabel.textContent = 'Solo modo local';
+      } else {
+        dom.avisosConnLabel.textContent = 'Conectando…';
+      }
+    }
+    if (dom.avisosRulesWarning) {
+      dom.avisosRulesWarning.hidden = status !== 'permission-denied';
+    }
+    if (dom.settingsAlertsStatus) {
+      dom.settingsAlertsStatus.textContent =
+        status === 'connected'
+          ? '✓ Tiempo real activo'
+          : (status === 'permission-denied'
+              ? 'Faltan reglas en Firestore'
+              : (status === 'error' ? 'Sin conexión' : 'Conectando…'));
+    }
+  }
+
+  function updateSalidaAlertStripUI() {
+    if (!dom.salidaAlertStrip || !window.AulyaClassroomAlerts) return;
+    const enabled = state.settings.classroomAlertsEnabled !== false;
+    const isSalida = state.movementType === 'salida';
+    dom.salidaAlertStrip.hidden = !(enabled && isSalida);
+    if (dom.salidaAlertStrip.hidden) return;
+
+    if (dom.salidaAlertSwitchWrap) {
+      dom.salidaAlertSwitchWrap.hidden = isLocked();
+    }
+
+    const rawStudent = (dom.inputStudent && dom.inputStudent.value || '').trim();
+    const masked = rawStudent ? window.AulyaClassroomAlerts.maskStudentName(rawStudent) : '';
+    if (dom.salidaAlertPreview) {
+      dom.salidaAlertPreview.textContent = masked
+        ? `En el aula aparecerá: «${masked}» (solo iniciales RGPD)`
+        : 'En el aula se mostrará solo nombre e iniciales (RGPD).';
+    }
+
+    const courseBase = (dom.selectCourse && dom.selectCourse.value || '').trim();
+    const group = getActiveGroups().length > 0 ? state.group : '';
+    const courseFull = courseBase ? (group ? `${courseBase} ${group}` : courseBase) : '';
+    if (dom.salidaCoursePresencePill) {
+      if (!courseFull) {
+        dom.salidaCoursePresencePill.hidden = true;
+      } else {
+        const slug = window.AulyaClassroomAlerts.slugifyCourse(courseFull);
+        const onlineEntry = getOnlineClassroomsMap().get(slug);
+        dom.salidaCoursePresencePill.hidden = false;
+        dom.salidaCoursePresencePill.classList.toggle('is-online', Boolean(onlineEntry));
+        dom.salidaCoursePresencePill.classList.toggle('is-offline', !onlineEntry);
+        dom.salidaCoursePresencePill.textContent = onlineEntry
+          ? `🟢 ${courseFull} conectada`
+          : `⚪ ${courseFull} sin pantalla abierta`;
+      }
+    }
+  }
+
+  function updateQuickCoursePresenceBadge() {
+    if (!dom.quickCourseOnlineBadge || !window.AulyaClassroomAlerts) return;
+    const courseBase = (dom.quickAlertCourse && dom.quickAlertCourse.value || '').trim();
+    const group = getActiveGroups().length > 0 ? state.quickAlertGroup : '';
+    const courseFull = courseBase ? (group ? `${courseBase} ${group}` : courseBase) : '';
+    if (!courseFull) {
+      dom.quickCourseOnlineBadge.hidden = true;
+      return;
+    }
+    const slug = window.AulyaClassroomAlerts.slugifyCourse(courseFull);
+    const onlineEntry = getOnlineClassroomsMap().get(slug);
+    dom.quickCourseOnlineBadge.hidden = false;
+    dom.quickCourseOnlineBadge.classList.toggle('is-online', Boolean(onlineEntry));
+    dom.quickCourseOnlineBadge.classList.toggle('is-offline', !onlineEntry);
+    dom.quickCourseOnlineBadge.textContent = onlineEntry
+      ? `🟢 Conectada · ${formatPresenceDevicesLabel(onlineEntry)}`
+      : '⚪ Sin pantalla abierta';
+  }
+
+  function updateReceiptAlertStatusUI(record, sendRes) {
+    const el = document.getElementById('receiptAlertStatus');
+    if (!el) return;
+    const live = state.liveAlerts.find((a) => a.id === state.lastConfirmedAlertId) || (record && findAlertForRecord(record));
+    if (live && live.status === 'acknowledged') {
+      el.innerHTML = `<strong style="color: var(--accent-green-text);">✓ Confirmado por ${escapeHtml(live.course)} · Ya baja (${escapeHtml(live.acknowledgedTime || '')})</strong>`;
+      return;
+    }
+    if (sendRes && !sendRes.ok && sendRes.code === 'permission-denied') {
+      el.textContent = 'Aviso en modo local (falta activar reglas Firestore)';
+      return;
+    }
+    if (live) {
+      el.innerHTML = `🔔 Enviado a <strong>${escapeHtml(live.course)}</strong> (${escapeHtml(live.studentShort)}) · Esperando confirmación…`;
+    } else if (record) {
+      el.textContent = `🔔 Enviado a ${record.course}`;
+    }
+  }
+
+  function renderQuickStudentSuggestions() {
+    if (!dom.quickStudentSuggestions || !dom.quickAlertStudent) return;
+    const query = dom.quickAlertStudent.value.trim().toLowerCase();
+    if (dom.quickAlertMaskedPreview && window.AulyaClassroomAlerts) {
+      const masked = window.AulyaClassroomAlerts.maskStudentName(dom.quickAlertStudent.value);
+      dom.quickAlertMaskedPreview.textContent = masked ? `En aula: ${masked}` : '';
+      dom.quickAlertMaskedPreview.hidden = !masked;
+    }
+    if (query.length < 2) {
+      dom.quickStudentSuggestions.hidden = true;
+      return;
+    }
+    const matches = getUniqueStudents()
+      .filter((item) => item.student.toLowerCase().includes(query))
+      .slice(0, 5);
+    if (matches.length === 0) {
+      dom.quickStudentSuggestions.hidden = true;
+      return;
+    }
+    dom.quickStudentSuggestions.innerHTML = matches
+      .map(
+        (m, idx) => `
+        <button type="button" class="autocomplete-item" data-qidx="${idx}">
+          <span>${escapeHtml(m.student)}</span>
+          <span class="autocomplete-sub">${escapeHtml(m.course)}</span>
+        </button>`
+      )
+      .join('');
+    dom.quickStudentSuggestions.hidden = false;
+
+    dom.quickStudentSuggestions.querySelectorAll('.autocomplete-item').forEach((btn, idx) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const chosen = matches[idx];
+        dom.quickAlertStudent.value = chosen.student;
+        if (dom.quickAlertMaskedPreview && window.AulyaClassroomAlerts) {
+          const masked = window.AulyaClassroomAlerts.maskStudentName(chosen.student);
+          dom.quickAlertMaskedPreview.textContent = `En aula: ${masked}`;
+          dom.quickAlertMaskedPreview.hidden = !masked;
+        }
+        const parsed = parseCourseAndGroup(chosen.course);
+        if (Array.from(dom.quickAlertCourse.options).some((opt) => opt.value === parsed.course)) {
+          dom.quickAlertCourse.value = parsed.course;
+          selectQuickAlertGroup(parsed.group);
+        }
+        dom.quickStudentSuggestions.hidden = true;
+      });
+    });
+  }
+
+  function renderLiveAlertsPanel() {
+    if (!dom.todayAlertsList) return;
+    updatePendingAlertsBadge();
+
+    const list = state.liveAlerts || [];
+    const pendingCount = list.filter((a) => a.status === 'pending').length;
+    if (dom.todayAlertsCounterPill) {
+      dom.todayAlertsCounterPill.textContent = pendingCount > 0
+        ? `${pendingCount} pendiente${pendingCount === 1 ? '' : 's'} · ${list.length} hoy`
+        : `${list.length} hoy`;
+    }
+
+    if (list.length === 0) {
+      dom.todayAlertsList.innerHTML =
+        '<div style="font-size: 13.5px; color: var(--text-tertiary); padding: 14px 4px; text-align: center;">Hoy todavía no se ha enviado ningún aviso a las aulas.</div>';
+      return;
+    }
+
+    dom.todayAlertsList.innerHTML = list
+      .map((a) => {
+        const isPending = a.status === 'pending';
+        const isAck = a.status === 'acknowledged';
+        const stateClass = isPending ? 'is-pending' : (isAck ? 'is-acknowledged' : 'is-cancelled');
+        const stateText = isPending
+          ? `🟡 Esperando al aula…${a.remindCount > 0 ? ` (reaviso ${a.remindCount})` : ''}`
+          : (isAck
+              ? `🟢 Visto · Ya baja${a.acknowledgedTime ? ` (${a.acknowledgedTime})` : ''}`
+              : '⚪ Cancelado');
+        const sourceBadge = a.source === 'rapido' ? 'Rápido' : 'Salida';
+        const actionsHtml = isPending
+          ? `<div class="live-alert-actions">
+               <button type="button" class="mini-action-btn" data-remind-alert="${escapeHtml(a.id)}">🔔 Reavisar</button>
+               <button type="button" class="mini-action-btn is-danger" data-cancel-alert="${escapeHtml(a.id)}">Cancelar</button>
+             </div>`
+          : '';
+
+        return `
+          <div class="live-alert-item ${stateClass}">
+            <div class="live-alert-top">
+              <span class="live-alert-student">${escapeHtml(a.studentShort)}</span>
+              <span class="badge badge-course">${escapeHtml(a.course)}</span>
+            </div>
+            <div class="live-alert-meta">
+              <span style="font-variant-numeric: tabular-nums; font-weight: 600;">${escapeHtml(a.time || '')}</span>
+              <span>·</span>
+              <span>${escapeHtml(a.destination || 'Secretaría / Conserjería')}</span>
+              <span>·</span>
+              <span>${escapeHtml(sourceBadge)}</span>
+            </div>
+            <div class="live-alert-footer">
+              <span class="alert-state-pill ${stateClass}">${escapeHtml(stateText)}</span>
+              ${actionsHtml}
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    dom.todayAlertsList.querySelectorAll('[data-remind-alert]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.remindAlert;
+        const alert = state.liveAlerts.find((a) => a.id === id);
+        if (!alert || !window.AulyaClassroomAlerts) return;
+        await window.AulyaClassroomAlerts.remindAlert({
+          channelId: ensureClassroomChannelId(),
+          alertId: id,
+          currentRemindCount: alert.remindCount || 0
+        });
+        showToast(`Reaviso enviado a ${alert.course}`);
+      });
+    });
+
+    dom.todayAlertsList.querySelectorAll('[data-cancel-alert]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.cancelAlert;
+        if (!window.AulyaClassroomAlerts) return;
+        await window.AulyaClassroomAlerts.cancelAlert({
+          channelId: ensureClassroomChannelId(),
+          alertId: id
+        });
+        showToast('Aviso cancelado');
+      });
+    });
+  }
+
+  function renderClassroomsPresenceGrid() {
+    if (!dom.classroomsPresenceGrid || !window.AulyaClassroomAlerts) return;
+    const api = window.AulyaClassroomAlerts;
+    const classrooms = getAllConfiguredClassrooms();
+    const onlineMap = getOnlineClassroomsMap();
+    const channelId = ensureClassroomChannelId();
+    const schoolName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar')
+      ? 'Aulya Pass'
+      : state.settings.schoolName;
+
+    let onlineCount = 0;
+    dom.classroomsPresenceGrid.innerHTML = classrooms
+      .map((course) => {
+        const slug = api.slugifyCourse(course);
+        const entry = onlineMap.get(slug);
+        const isOnline = Boolean(entry);
+        if (isOnline) onlineCount += 1;
+        const subText = isOnline ? formatPresenceDevicesLabel(entry) : 'Sin pantalla abierta';
+        const url = api.buildClassroomUrl({ channelId, course, schoolName });
+        return `
+          <div class="presence-tile${isOnline ? ' is-online' : ''}">
+            <div class="presence-tile-head">
+              <span class="presence-dot" aria-hidden="true"></span>
+              <span class="presence-tile-name" title="${escapeHtml(course)}">${escapeHtml(course)}</span>
+            </div>
+            <div class="presence-tile-sub">${escapeHtml(subText)}</div>
+            <div class="presence-tile-actions">
+              <button type="button" class="mini-action-btn" data-copy-aula-url="${escapeHtml(url)}" data-copy-aula-name="${escapeHtml(course)}">Copiar enlace</button>
+              <a class="mini-action-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">Abrir ↗</a>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    if (dom.onlineClassroomsSummary) {
+      dom.onlineClassroomsSummary.textContent = `${onlineCount} de ${classrooms.length} aulas conectadas`;
+      dom.onlineClassroomsSummary.classList.toggle('has-online', onlineCount > 0);
+    }
+
+    dom.classroomsPresenceGrid.querySelectorAll('[data-copy-aula-url]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const url = btn.dataset.copyAulaUrl;
+        const name = btn.dataset.copyAulaName;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast(`Enlace de ${name} copiado`);
+        } catch {
+          prompt(`Copia el enlace del aula ${name}:`, url);
+        }
+      });
+    });
+  }
+
+  function openClassroomLinksModal() {
+    if (!dom.classroomLinksModal || !dom.classroomLinksGrid || !window.AulyaClassroomAlerts) return;
+    const api = window.AulyaClassroomAlerts;
+    const classrooms = getAllConfiguredClassrooms();
+    const onlineMap = getOnlineClassroomsMap();
+    const channelId = ensureClassroomChannelId();
+    const schoolName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar')
+      ? 'Aulya Pass'
+      : state.settings.schoolName;
+
+    dom.classroomLinksGrid.innerHTML = classrooms
+      .map((course) => {
+        const url = api.buildClassroomUrl({ channelId, course, schoolName });
+        const slug = api.slugifyCourse(course);
+        const isOnline = onlineMap.has(slug);
+        let qrHtml = '';
+        try {
+          qrHtml = window.AulyaQR ? window.AulyaQR.toSvg(url, { size: 136 }) : '';
+        } catch {
+          qrHtml = '';
+        }
+        return `
+          <div class="classroom-qr-card">
+            <div class="classroom-qr-title">${escapeHtml(course)}</div>
+            <div class="classroom-qr-svg">${qrHtml}</div>
+            <div style="font-size: 11.5px; color: var(--text-secondary);">
+              ${escapeHtml(schoolName)} · ${isOnline ? '🟢 Conectada' : '⚪ Sin abrir'}
+            </div>
+            <div class="classroom-qr-actions">
+              <button type="button" class="mini-action-btn" data-qr-copy="${escapeHtml(url)}" data-qr-course="${escapeHtml(course)}">Copiar enlace</button>
+              <a class="mini-action-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">Abrir ↗</a>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    dom.classroomLinksGrid.querySelectorAll('[data-qr-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.qrCopy);
+          showToast(`Enlace de ${btn.dataset.qrCourse} copiado`);
+        } catch {
+          prompt(`Enlace de ${btn.dataset.qrCourse}:`, btn.dataset.qrCopy);
+        }
+      });
+    });
+
+    dom.classroomLinksModal.hidden = false;
+  }
+
+  function closeClassroomLinksModal() {
+    if (dom.classroomLinksModal) dom.classroomLinksModal.hidden = true;
+  }
+
+  async function loadFirestoreRulesPreview() {
+    if (!dom.firestoreRulesPreview) return;
+    if (state.firestoreRulesText) {
+      dom.firestoreRulesPreview.textContent = state.firestoreRulesText;
+      return;
+    }
+    try {
+      const res = await fetch('./firestore.rules?v=1');
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.includes('pass_channels')) {
+          state.firestoreRulesText = text;
+          dom.firestoreRulesPreview.textContent = text;
+          return;
+        }
+      }
+    } catch {}
+    state.firestoreRulesText =
+      '// Consulta el archivo firestore.rules en el repositorio de Aulya Pass\n' +
+      '// y fusiona el bloque match /pass_channels/{channelId} en Firestore Console.';
+    dom.firestoreRulesPreview.textContent = state.firestoreRulesText;
+  }
+
+  function startClassroomAlertsSync() {
+    const api = window.AulyaClassroomAlerts;
+    if (!api) return;
+
+    if (typeof state.unsubSchoolAlerts === 'function') state.unsubSchoolAlerts();
+    if (typeof state.unsubSchoolPresence === 'function') state.unsubSchoolPresence();
+    if (state.presenceTickTimer) clearInterval(state.presenceTickTimer);
+
+    const channelId = ensureClassroomChannelId();
+    const todayIso = toLocalISODate(new Date());
+    state.alertsDayIso = todayIso;
+
+    state.unsubSchoolAlerts = api.subscribeSchoolAlerts(
+      channelId,
+      todayIso,
+      (alerts) => {
+        state.liveAlerts = alerts;
+        renderLiveAlertsPanel();
+        renderHistory();
+        if (state.lastConfirmedAlertId) {
+          updateReceiptAlertStatusUI(null, null);
+        }
+      },
+      (status) => {
+        updateAlertsConnectionUI(status);
+      }
+    );
+
+    state.unsubSchoolPresence = api.subscribeSchoolPresence(
+      channelId,
+      todayIso,
+      (docs) => {
+        state.livePresenceDocs = docs;
+        updateSalidaAlertStripUI();
+        updateQuickCoursePresenceBadge();
+        renderClassroomsPresenceGrid();
+      }
+    );
+
+    // Reevaluar cada 20 s si algún aula ha dejado de emitir latido + rollover diario a medianoche
+    state.presenceTickTimer = setInterval(() => {
+      const currentDay = toLocalISODate(new Date());
+      if (currentDay !== state.alertsDayIso) {
+        startClassroomAlertsSync();
+        return;
+      }
+      updateSalidaAlertStripUI();
+      updateQuickCoursePresenceBadge();
+      renderClassroomsPresenceGrid();
+    }, 20000);
+
+    // Purga automática RGPD de avisos y presencias de días anteriores (1 vez al día)
+    api.purgeExpiredDailyData(channelId, todayIso).catch(() => {});
   }
 
   async function saveAndTestDriveConnection() {
@@ -2205,6 +2941,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   function bindEvents() {
     // Tabs
     dom.tabBtnRegistro.addEventListener('click', () => switchTab('registro'));
+    if (dom.tabBtnAvisos) dom.tabBtnAvisos.addEventListener('click', () => switchTab('avisos'));
     dom.tabBtnHistorial.addEventListener('click', () => switchTab('historial'));
     dom.btnSeeAllHistory.addEventListener('click', () => switchTab('historial'));
     dom.btnGoToHistoryFromConfirm.addEventListener('click', () => {
@@ -2233,6 +2970,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.inputStudent.classList.remove('is-invalid');
       dom.errorStudent.hidden = true;
       renderStudentSuggestions();
+      updateSalidaAlertStripUI();
     });
     dom.inputStudent.addEventListener('blur', () => {
       setTimeout(() => { dom.studentSuggestions.hidden = true; }, 140);
@@ -2241,6 +2979,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     dom.selectCourse.addEventListener('change', () => {
       dom.selectCourse.classList.remove('is-invalid');
       dom.errorCourse.hidden = true;
+      updateSalidaAlertStripUI();
     });
 
     dom.inputGuardian.addEventListener('input', () => {
@@ -2388,7 +3127,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         scriptUrl: state.settings.scriptUrl,
         lateAlertEnabled: state.settings.lateAlertEnabled !== false,
         lateCutoff: getLateCutoff(),
-        lateMonthlyLimit: getLateMonthlyLimit()
+        lateMonthlyLimit: getLateMonthlyLimit(),
+        classroomAlertsEnabled: state.settings.classroomAlertsEnabled !== false,
+        classroomChannelId: ensureClassroomChannelId()
       };
       const baseUrl = window.location.href.split('#')[0];
       const shareUrl = `${baseUrl}#config=${encodeSchoolConfig(cfg)}`;
@@ -2399,6 +3140,155 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         prompt('Copia este enlace para configurar otra tablet del colegio:', shareUrl);
       }
     });
+
+    // Quick Alert Form & Classroom Links / QR Modal
+    if (dom.quickAlertStudent) {
+      dom.quickAlertStudent.addEventListener('input', renderQuickStudentSuggestions);
+      dom.quickAlertStudent.addEventListener('blur', () => {
+        setTimeout(() => { if (dom.quickStudentSuggestions) dom.quickStudentSuggestions.hidden = true; }, 140);
+      });
+    }
+    if (dom.quickAlertCourse) {
+      dom.quickAlertCourse.addEventListener('change', updateQuickCoursePresenceBadge);
+    }
+    if (dom.quickAlertDestGroup) {
+      dom.quickAlertDestGroup.querySelectorAll('[data-dest]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.quickAlertDestination = btn.dataset.dest;
+          dom.quickAlertDestGroup.querySelectorAll('[data-dest]').forEach((b) => {
+            b.classList.toggle('is-selected', b.dataset.dest === state.quickAlertDestination);
+          });
+        });
+      });
+    }
+    if (dom.quickAlertForm) {
+      dom.quickAlertForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!window.AulyaClassroomAlerts) return;
+        const studentName = (dom.quickAlertStudent.value || '').trim();
+        const courseBase = (dom.quickAlertCourse.value || '').trim();
+        const group = getActiveGroups().length > 0 ? state.quickAlertGroup : '';
+        if (!studentName) {
+          dom.quickAlertStudent.focus();
+          showToast('Escribe el nombre del alumno/a');
+          return;
+        }
+        if (!courseBase) {
+          dom.quickAlertCourse.focus();
+          showToast('Selecciona el aula de destino');
+          return;
+        }
+        const courseFull = group ? `${courseBase} ${group}` : courseBase;
+        dom.btnSendQuickAlert.disabled = true;
+        try {
+          const res = await window.AulyaClassroomAlerts.sendAlert({
+            channelId: ensureClassroomChannelId(),
+            studentFullName: studentName,
+            course: courseFull,
+            source: 'rapido',
+            destination: state.quickAlertDestination || 'Secretaría / Conserjería'
+          });
+          dom.quickAlertStudent.value = '';
+          if (dom.quickAlertMaskedPreview) dom.quickAlertMaskedPreview.hidden = true;
+          const shortName = res && res.alert ? res.alert.studentShort : studentName;
+          if (res && res.ok) {
+            showToast(`Aviso enviado a ${courseFull} (${shortName})`);
+          } else if (res && res.code === 'permission-denied') {
+            showToast('Aviso guardado en local · Activa firestore.rules para enviar a otras pantallas');
+          } else {
+            showToast(`Aviso enviado en modo local a ${courseFull}`);
+          }
+        } finally {
+          dom.btnSendQuickAlert.disabled = false;
+        }
+      });
+    }
+
+    if (dom.btnOpenClassroomLinks) {
+      dom.btnOpenClassroomLinks.addEventListener('click', openClassroomLinksModal);
+    }
+    if (dom.btnOpenLinksFromSettings) {
+      dom.btnOpenLinksFromSettings.addEventListener('click', () => {
+        closeSettingsModal();
+        openClassroomLinksModal();
+      });
+    }
+    if (dom.btnOpenRulesInSettings) {
+      dom.btnOpenRulesInSettings.addEventListener('click', () => openSettingsModal(true));
+    }
+    if (dom.btnCloseClassroomLinks) {
+      dom.btnCloseClassroomLinks.addEventListener('click', closeClassroomLinksModal);
+    }
+    if (dom.classroomLinksModal) {
+      dom.classroomLinksModal.addEventListener('click', (e) => {
+        if (e.target === dom.classroomLinksModal) closeClassroomLinksModal();
+      });
+    }
+    if (dom.btnCopyAllClassroomLinks) {
+      dom.btnCopyAllClassroomLinks.addEventListener('click', async () => {
+        if (!window.AulyaClassroomAlerts) return;
+        const api = window.AulyaClassroomAlerts;
+        const channelId = ensureClassroomChannelId();
+        const schoolName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar')
+          ? 'Aulya Pass'
+          : state.settings.schoolName;
+        const classrooms = getAllConfiguredClassrooms();
+        const lines = [
+          `Enlaces de Pantalla de Aula · ${schoolName} (Aulya Pass)`,
+          'Abrir en el PC EducaAndOS (fijar pestaña) o panel Android (Añadir a pantalla de inicio):',
+          '',
+          ...classrooms.map((c) => `${c}: ${api.buildClassroomUrl({ channelId, course: c, schoolName })}`)
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(lines);
+          showToast(`Copiados los ${classrooms.length} enlaces de aulas`);
+        } catch {
+          prompt('Copia la lista de enlaces:', lines);
+        }
+      });
+    }
+    if (dom.btnPrintClassroomQrs) {
+      dom.btnPrintClassroomQrs.addEventListener('click', () => {
+        document.body.classList.add('printing-classroom-qrs');
+        window.print();
+      });
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('printing-classroom-qrs');
+      });
+    }
+
+    // Settings Classroom Alerts toggles & channel management
+    if (dom.toggleClassroomAlertsEnabled) {
+      dom.toggleClassroomAlertsEnabled.addEventListener('change', () => {
+        state.settings.classroomAlertsEnabled = dom.toggleClassroomAlertsEnabled.checked;
+        saveSettings();
+        updateSalidaAlertStripUI();
+        showToast(state.settings.classroomAlertsEnabled ? 'Avisos automáticos al aula activados' : 'Avisos automáticos al aula desactivados');
+      });
+    }
+    if (dom.btnRegenerateChannel) {
+      dom.btnRegenerateChannel.addEventListener('click', () => {
+        if (!window.AulyaClassroomAlerts) return;
+        if (!confirm('¿Generar un nuevo canal privado de avisos? Las pantallas de aula actuales dejarán de recibir avisos hasta que abran los nuevos enlaces.')) return;
+        state.settings.classroomChannelId = window.AulyaClassroomAlerts.generateChannelId();
+        saveSettings();
+        if (dom.inputClassroomChannel) dom.inputClassroomChannel.value = state.settings.classroomChannelId;
+        startClassroomAlertsSync();
+        renderClassroomsPresenceGrid();
+        showToast('Nuevo canal privado de aulas generado');
+      });
+    }
+    if (dom.btnCopyFirestoreRules) {
+      dom.btnCopyFirestoreRules.addEventListener('click', async () => {
+        await loadFirestoreRulesPreview();
+        try {
+          await navigator.clipboard.writeText(state.firestoreRulesText || '');
+          showToast('Reglas firestore.rules copiadas al portapapeles');
+        } catch {
+          showToast('Selecciona y copia el bloque de reglas manualmente');
+        }
+      });
+    }
 
     // Settings Security Toggles & PIN Change
     dom.togglePinEnabled.addEventListener('change', () => {
@@ -2445,8 +3335,8 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     });
 
     // Settings modal
-    dom.btnOpenDriveSettings.addEventListener('click', openSettingsModal);
-    dom.btnOpenSettings.addEventListener('click', openSettingsModal);
+    dom.btnOpenDriveSettings.addEventListener('click', () => openSettingsModal(false));
+    dom.btnOpenSettings.addEventListener('click', () => openSettingsModal(false));
     dom.btnCloseSettings.addEventListener('click', closeSettingsModal);
     dom.settingsModal.addEventListener('click', (e) => {
       if (e.target === dom.settingsModal) closeSettingsModal();
@@ -2481,6 +3371,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       }
       if (e.key === 'Escape') {
         if (!dom.lateAlertModal.hidden) closeLateAlertModal();
+        else if (dom.classroomLinksModal && !dom.classroomLinksModal.hidden) closeClassroomLinksModal();
         else if (legalModal && !legalModal.hidden) closeLegalModal();
         else if (!dom.signatureModal.hidden) closeSignatureModal();
         else if (!dom.settingsModal.hidden) closeSettingsModal();
@@ -2533,6 +3424,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   function init() {
     loadState();
     applyConfigFromUrlHash();
+    ensureClassroomChannelId();
     renderCourseAndGroupControls();
     bindEvents();
     initSignaturePad();
@@ -2540,6 +3432,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     setInterval(updateClock, 1000);
     applyDatePreset('today');
     renderAll();
+    startClassroomAlertsSync();
 
     if (isDriveConnected()) {
       syncWithDrive(false);

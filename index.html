@@ -25,7 +25,7 @@
       location.replace('https://' + location.host + location.pathname + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <link rel="stylesheet" href="aulya-license.css?v=4" />
   <script>
     (function () {
@@ -334,6 +334,16 @@
         <button id="tabBtnRegistro" class="segmented-nav-btn is-active" role="tab" aria-selected="true" aria-controls="viewRegistro" data-tab="registro">
           Registro
         </button>
+        <button id="tabBtnAvisos" class="segmented-nav-btn" role="tab" aria-selected="false" aria-controls="viewAvisos" data-tab="avisos">
+          <span class="nav-lock-icon" id="navAvisosLockIcon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <span>Avisos</span>
+          <span class="nav-badge nav-badge-alert" id="pendingAlertsBadge" hidden>0</span>
+        </button>
         <button id="tabBtnHistorial" class="segmented-nav-btn" role="tab" aria-selected="false" aria-controls="viewHistorial" data-tab="historial">
           <span class="nav-lock-icon" id="navHistorialLockIcon" aria-hidden="true">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -569,6 +579,24 @@
                 <span id="errorSignature" class="field-error" hidden>Por favor, firma en el recuadro antes de registrar.</span>
               </div>
 
+              <!-- Aviso automático al aula al registrar Salida -->
+              <div id="salidaAlertStrip" class="salida-alert-strip" hidden>
+                <div class="salida-alert-strip-left">
+                  <span class="salida-alert-bell" aria-hidden="true">🔔</span>
+                  <div class="salida-alert-copy">
+                    <div class="salida-alert-title">
+                      <span>Avisar al aula al guardar esta salida</span>
+                      <span id="salidaCoursePresencePill" class="presence-mini-pill" hidden></span>
+                    </div>
+                    <span id="salidaAlertPreview" class="salida-alert-sub">En el aula se mostrará solo nombre e iniciales (RGPD).</span>
+                  </div>
+                </div>
+                <label class="apple-switch" id="salidaAlertSwitchWrap" title="Activar o desactivar el aviso al aula en esta salida">
+                  <input id="toggleNotifyThisExit" type="checkbox" checked />
+                  <span class="apple-switch-slider"></span>
+                </label>
+              </div>
+
               <button id="btnSubmitRecord" type="submit" class="btn-primary is-entrada">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12"/>
@@ -627,7 +655,130 @@
     </section>
 
     <!-- ================================================================
-         VISTA 2: HISTORIAL Y EXPORTACIÓN (SECRETARÍA / CONSERJERÍA)
+         VISTA 2: AVISOS A AULAS EN TIEMPO REAL (JEFATURA / CONSERJERÍA)
+         ================================================================ -->
+    <section id="viewAvisos" class="view-panel" role="tabpanel" aria-labelledby="tabBtnAvisos" hidden>
+      <div class="historial-header">
+        <div>
+          <h2 class="page-title">Avisos a aulas en tiempo real</h2>
+          <p class="page-subtitle">Avisa al ordenador EducaAndOS o panel Android del aula. Solo se envía nombre e iniciales (RGPD) y se borra al acabar el día.</p>
+        </div>
+        <div class="header-actions">
+          <span id="avisosConnPill" class="avisos-conn-pill" title="Estado de conexión con Firebase Firestore">
+            <span class="avisos-conn-dot"></span>
+            <span id="avisosConnLabel">Conectando…</span>
+          </span>
+          <button id="btnOpenClassroomLinks" type="button" class="btn-blue-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>
+            </svg>
+            <span>Enlaces y QR de aulas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Aviso si faltan reglas Firestore en Firebase Console -->
+      <div id="avisosRulesWarning" class="avisos-rules-warning" hidden>
+        <div>
+          <strong>Falta activar las reglas de Firestore en Firebase Console:</strong>
+          los avisos funcionan en este dispositivo, pero para enviar a los PC EducaAndOS y paneles Android del centro pega el bloque <code>pass_channels</code> en Firestore → Reglas.
+        </div>
+        <button id="btnOpenRulesInSettings" type="button" class="btn-secondary" style="height: 34px; font-size: 12.5px; flex-shrink: 0;">
+          Ver y copiar reglas
+        </button>
+      </div>
+
+      <div class="avisos-grid">
+        <!-- Tarjeta 1: Aviso rápido sin firma -->
+        <div class="card avisos-quick-card">
+          <div class="avisos-card-head">
+            <div>
+              <h3 class="avisos-card-title">Aviso rápido al aula</h3>
+              <p class="avisos-card-sub">Llama a un alumno/a desde Jefatura o Conserjería sin necesidad de firma.</p>
+            </div>
+          </div>
+
+          <form id="quickAlertForm" class="form-section" novalidate>
+            <div class="field">
+              <label class="field-label" for="quickAlertStudent">
+                <span>Alumno / a</span>
+                <span id="quickAlertMaskedPreview" class="masked-preview-pill" hidden></span>
+              </label>
+              <input
+                id="quickAlertStudent"
+                type="text"
+                class="input"
+                placeholder="Ej.: Mateo Fernández López"
+                autocomplete="off"
+                required
+              />
+              <div id="quickStudentSuggestions" class="autocomplete-menu" hidden></div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="quickAlertCourse">
+                <span>Aula de destino</span>
+                <span id="quickCourseOnlineBadge" class="presence-mini-pill" hidden></span>
+              </label>
+              <div class="course-row" id="quickCourseRow">
+                <select id="quickAlertCourse" class="select" required>
+                  <option value="">Curso…</option>
+                </select>
+                <div class="group-segmented" id="quickGroupSegmented" role="radiogroup" aria-label="Grupo del aviso rápido"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">¿Dónde debe bajar?</span>
+              <div class="pill-group" id="quickAlertDestGroup" role="radiogroup" aria-label="Destino del alumno">
+                <button type="button" class="choice-pill is-selected" data-dest="Secretaría / Conserjería">Secretaría / Conserjería</button>
+                <button type="button" class="choice-pill" data-dest="Jefatura de Estudios">Jefatura de Estudios</button>
+                <button type="button" class="choice-pill" data-dest="Dirección">Dirección</button>
+                <button type="button" class="choice-pill" data-dest="Puerta principal">Puerta principal</button>
+              </div>
+            </div>
+
+            <button id="btnSendQuickAlert" type="submit" class="btn-primary is-salida">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span>Enviar aviso al aula</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Tarjeta 2: Avisos de hoy en tiempo real -->
+        <div class="card avisos-live-card">
+          <div class="avisos-card-head">
+            <div>
+              <h3 class="avisos-card-title" id="todayAlertsTitle">Avisos de hoy</h3>
+              <p class="avisos-card-sub">Confirmación en vivo cuando el docente pulsa «Entendido · Ya baja».</p>
+            </div>
+            <span id="todayAlertsCounterPill" class="avisos-count-pill">0 hoy</span>
+          </div>
+          <div id="todayAlertsList" class="live-alerts-list"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta 3: Estado de aulas conectadas (🟢 / ⚪) -->
+      <div class="card avisos-presence-card">
+        <div class="avisos-card-head">
+          <div>
+            <h3 class="avisos-card-title">Estado de las aulas conectadas</h3>
+            <p class="avisos-card-sub">Puntito verde = PC EducaAndOS o panel Android abierto escuchando avisos ahora mismo.</p>
+          </div>
+          <span id="onlineClassroomsSummary" class="avisos-online-summary">0 aulas conectadas</span>
+        </div>
+        <div id="classroomsPresenceGrid" class="presence-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VISTA 3: HISTORIAL Y EXPORTACIÓN (SECRETARÍA / CONSERJERÍA)
          ================================================================ -->
     <section id="viewHistorial" class="view-panel" role="tabpanel" aria-labelledby="tabBtnHistorial" hidden>
       <div class="historial-header">
@@ -844,6 +995,53 @@
                 Copiar enlace de configuración
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Avisos a aulas en tiempo real (Firebase Firestore) -->
+        <div class="settings-group" id="settingsClassroomAlertsGroup">
+          <h3 class="settings-group-title">Avisos a aulas en tiempo real</h3>
+          <div class="settings-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Avisar al aula al registrar una Salida</span>
+                <span class="toggle-desc">Envía automáticamente solo nombre e iniciales (ej. Mateo F. L.) al PC EducaAndOS o panel Android del aula. Los avisos se borran cada día.</span>
+              </div>
+              <label class="apple-switch">
+                <input id="toggleClassroomAlertsEnabled" type="checkbox" checked />
+                <span class="apple-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="field" style="padding-top: 6px; border-top: 1px solid var(--border-subtle);">
+              <label class="field-label" for="inputClassroomChannel">
+                <span>Canal privado de este colegio</span>
+                <span id="settingsAlertsStatus" class="field-optional">Conectando…</span>
+              </label>
+              <div class="inline-actions">
+                <input id="inputClassroomChannel" type="text" class="input" style="height: 38px; flex: 1; font-family: var(--font-mono); font-size: 12.5px;" readonly />
+                <button id="btnOpenLinksFromSettings" type="button" class="btn-blue-sm">Enlaces y QR</button>
+                <button id="btnRegenerateChannel" type="button" class="btn-secondary" title="Genera un canal nuevo (requerirá actualizar los enlaces en las aulas)">Nuevo</button>
+              </div>
+              <span style="font-size: 11.5px; color: var(--text-tertiary);">
+                Este canal se incluye automáticamente al usar <em>Copiar enlace de configuración</em> para que varias tablets/PC del centro avisen a las mismas aulas.
+              </span>
+            </div>
+
+            <details id="firestoreRulesDetails" style="margin-top: 2px;">
+              <summary style="font-size: 12.5px; font-weight: 500; cursor: pointer; color: var(--accent-blue);">
+                Reglas de seguridad Firestore (activar 1 vez en Firebase Console)
+              </summary>
+              <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+                <p style="margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45;">
+                  Abre <strong>Firebase Console → Firestore Database → Reglas</strong> del proyecto del ecosistema Aulya y fusiona el bloque <code>pass_channels</code> del archivo <code>firestore.rules</code> del repositorio.
+                </p>
+                <div class="inline-actions">
+                  <button id="btnCopyFirestoreRules" type="button" class="btn-secondary" style="height: 34px; font-size: 12.5px;">Copiar firestore.rules</button>
+                </div>
+                <pre id="firestoreRulesPreview" class="code-preview" style="max-height: 180px;"></pre>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -1111,11 +1309,45 @@
     </div>
   </div>
 
+  <!-- ================================================================
+       MODAL SHEET: ENLACES Y CÓDIGOS QR DE TODAS LAS AULAS
+       ================================================================ -->
+  <div id="classroomLinksModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="classroomLinksModalTitle">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="classroomLinksModalTitle" class="modal-title">Enlaces y QR de las aulas</h2>
+          <p class="modal-subtitle-sm">Abre el enlace en el PC EducaAndOS o escanea el QR en el panel Android de cada clase.</p>
+        </div>
+        <button id="btnCloseClassroomLinks" type="button" class="icon-btn" aria-label="Cerrar enlaces de aulas">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-toolbar">
+          <div class="qr-toolbar-hint">
+            <strong>Tip EducaAndOS / Android:</strong> Fija la pestaña en Firefox/Chromium o pulsa <em>«Añadir a pantalla de inicio»</em> en el panel. No requiere inicio de sesión docente.
+          </div>
+          <div class="inline-actions">
+            <button id="btnCopyAllClassroomLinks" type="button" class="btn-secondary">Copiar lista de enlaces</button>
+            <button id="btnPrintClassroomQrs" type="button" class="btn-blue-sm">Imprimir hoja de QR</button>
+          </div>
+        </div>
+        <div id="classroomLinksGrid" class="classroom-qr-grid"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="aulya-license-config.js?v=4"></script>
   <script src="aulya-license.js?v=5"></script>
-  <script src="app.js?v=2"></script>
+  <script src="classroom-alerts.js?v=1"></script>
+  <script src="qr-svg.js?v=1"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

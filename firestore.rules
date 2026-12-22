@@ -1,0 +1,427 @@
+rules_version = '2';
+
+// ============================================================================
+// Aulya Pass (pass.aulya.es) - Cloud Firestore Security Rules
+// ============================================================================
+//
+// AVISO IMPORTANTE (PROYECTO COMPARTIDO / SHARED FIREBASE PROJECT):
+// Si el proyecto Firebase `gen-lang-client-0691891216` ya contiene otras
+// colecciones en Firestore Console, NO sobrescribas las reglas completas del
+// proyecto. Copia y fusiona UNICAMENTE las funciones auxiliares necesarias y
+// el bloque `match /pass_channels/{channelId} { ... }` dentro de tus reglas
+// existentes, manteniendo intactas el resto de colecciones.
+//
+// IMPORTANT NOTICE (SHARED FIREBASE PROJECT):
+// If the shared Firebase project `gen-lang-client-0691891216` already contains
+// other collections in Firestore Console, DO NOT overwrite all project rules.
+// Merge ONLY the required helper functions and the
+// `match /pass_channels/{channelId} { ... }` block into your existing rules so
+// other collections are not broken.
+//
+// ============================================================================
+// Security Model & Assumed Data Model
+// ============================================================================
+//
+// Access Architecture (High-Entropy Capability Token):
+//   Classroom displays (EducaAndOS Linux PCs and Android interactive panels)
+//   cannot sign in with Google accounts. Instead, each school has an
+//   unguessable high-entropy `channelId` (`^ap_[a-z0-9]{24,48}$`) embedded in
+//   its private classroom display URLs. Security relies on:
+//     1. Default-deny root rule and zero listing/enumeration of `pass_channels`.
+//     2. Non-collection-group paths requiring exact knowledge of `channelId`.
+//     3. Zero full PII stored (only masked student initials like "Mateo F. L.").
+//     4. Strict schema, type, regex, enum, size, immutability, and state
+//        transition validation on BOTH `create` and `update`.
+//
+// Collection: pass_channels/{channelId}
+//   Document ID: `^ap_[a-z0-9]{24,48}$` (high-entropy school capability token)
+//   Access: Direct reads and writes to the parent document are strictly DENIED
+//           (`allow read, write: if false;`) to prevent enumeration.
+//
+// Subcollection: pass_channels/{channelId}/alerts/{alertId}
+//   Document ID: `^[a-zA-Z0-9_-]{8,48}$`
+//   Queries supported:
+//     - Classrooms: `where('courseSlug', '==', slug)`
+//     - Staff (Jefatura / Conserjeria): `where('date', '==', today)`
+//   Fields:
+//     - studentShort: string (required, immutable, length 1..50) - masked name
+//     - course: string (required, immutable, length 1..48) - display course
+//     - courseSlug: string (required, immutable, `^[a-z0-9-]{1,48}$`)
+//     - date: string (required, immutable, `^\d{4}-\d{2}-\d{2}$`)
+//     - time: string (required, immutable, `^\d{2}:\d{2}$`)
+//     - status: string (required, `'pending'` on create; transitions:
+//               `'pending' -> 'acknowledged'`, `'pending' -> 'cancelled'`,
+//               or `'pending' -> 'pending'` on reminder)
+//     - source: string (required, immutable, in `['salida', 'rapido']`)
+//     - destination: string (required, immutable, length 1..48)
+//     - createdAtMs: int (required, immutable, > 0)
+//     - expiresAt: timestamp (required, immutable)
+//     - recordId: string (optional, immutable, length 0..48)
+//     - acknowledgedAtMs: int (set only on pending -> acknowledged, > 0)
+//     - acknowledgedTime: string (set only on pending -> acknowledged, `^\d{2}:\d{2}$`)
+//     - acknowledgedBy: string (optional on pending -> acknowledged, length 0..40)
+//     - cancelledAtMs: int (set only on pending -> cancelled, > 0)
+//     - remindedAtMs: int (set only on pending -> pending reminder, > 0)
+//     - remindCount: int (set only on pending -> pending reminder, 1..10)
+//
+// Subcollection: pass_channels/{channelId}/presence/{presenceId}
+//   Document ID: `^[a-z0-9_-]{4,80}$`
+//   Fields (all required, strict hasAll & hasOnly):
+//     - course: string (length 1..48)
+//     - courseSlug: string (`^[a-z0-9-]{1,48}$`)
+//     - deviceId: string (`^[a-zA-Z0-9_-]{4,40}$`)
+//     - deviceType: string (in `['pc', 'android', 'tablet', 'web']`)
+//     - date: string (`^\d{4}-\d{2}-\d{2}$`)
+//     - online: bool
+//     - lastSeenMs: int (> 0)
+//     - expiresAt: timestamp
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Standard Helper Functions
+    // ========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        validStringLength(data[field], minLen, maxLen);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ========================================================================
+    // Aulya Pass Identifier & Format Validators
+    // ========================================================================
+
+    function isValidChannelId(channelId) {
+      return channelId is string &&
+        channelId.matches('^ap_[a-z0-9]{24,48}$');
+    }
+
+    function isValidAlertId(alertId) {
+      return alertId is string &&
+        alertId.matches('^[a-zA-Z0-9_-]{8,48}$');
+    }
+
+    function isValidPresenceId(presenceId) {
+      return presenceId is string &&
+        presenceId.matches('^[a-z0-9_-]{4,80}$');
+    }
+
+    function isValidCourseSlug(slug) {
+      return slug is string &&
+        slug.matches('^[a-z0-9-]{1,48}$');
+    }
+
+    // Validates YYYY-MM-DD format (structure only; expiresAt enforces real timestamp)
+    function isValidDateKey(dateStr) {
+      return dateStr is string &&
+        dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validates HH:MM format
+    function isValidTimeKey(timeStr) {
+      return timeStr is string &&
+        timeStr.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isPositiveInt(val) {
+      return val is int && val > 0;
+    }
+
+    // ========================================================================
+    // Domain Validators (Alerts)
+    // ========================================================================
+
+    function alertRequiredBaseFields() {
+      return [
+        'studentShort',
+        'course',
+        'courseSlug',
+        'date',
+        'time',
+        'status',
+        'source',
+        'destination',
+        'createdAtMs',
+        'expiresAt'
+      ];
+    }
+
+    function alertImmutableFields() {
+      return [
+        'studentShort',
+        'course',
+        'courseSlug',
+        'date',
+        'time',
+        'source',
+        'destination',
+        'createdAtMs',
+        'expiresAt',
+        'recordId'
+      ];
+    }
+
+    // Validates all base fields present on both create and update
+    function isValidAlertBase(data) {
+      return hasRequiredFields(data, alertRequiredBaseFields()) &&
+        validStringLength(data.studentShort, 1, 50) &&
+        validStringLength(data.course, 1, 48) &&
+        isValidCourseSlug(data.courseSlug) &&
+        isValidDateKey(data.date) &&
+        isValidTimeKey(data.time) &&
+        data.source is string &&
+        data.source in ['salida', 'rapido'] &&
+        validStringLength(data.destination, 1, 48) &&
+        isPositiveInt(data.createdAtMs) &&
+        data.expiresAt is timestamp &&
+        isValidOptionalString(data, 'recordId', 0, 48);
+    }
+
+    function isValidOptionalReminderFields(data) {
+      return (!('remindedAtMs' in data) || isPositiveInt(data.remindedAtMs)) &&
+        (!('remindCount' in data) ||
+          (data.remindCount is int &&
+           data.remindCount >= 1 &&
+           data.remindCount <= 10));
+    }
+
+    function isValidAlertCreate(data) {
+      return isValidAlertBase(data) &&
+        hasOnlyAllowedFields(data, [
+          'studentShort',
+          'course',
+          'courseSlug',
+          'date',
+          'time',
+          'status',
+          'source',
+          'destination',
+          'createdAtMs',
+          'expiresAt',
+          'recordId'
+        ]) &&
+        data.status is string &&
+        data.status == 'pending';
+    }
+
+    // Transition 1: Classroom acknowledges a pending alert
+    function isValidAlertAcknowledge(data) {
+      let diffKeys = data.diff(resource.data).affectedKeys();
+      return resource.data.status == 'pending' &&
+        data.status is string &&
+        data.status == 'acknowledged' &&
+        diffKeys.hasOnly([
+          'status',
+          'acknowledgedAtMs',
+          'acknowledgedTime',
+          'acknowledgedBy'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'studentShort',
+          'course',
+          'courseSlug',
+          'date',
+          'time',
+          'status',
+          'source',
+          'destination',
+          'createdAtMs',
+          'expiresAt',
+          'recordId',
+          'remindedAtMs',
+          'remindCount',
+          'acknowledgedAtMs',
+          'acknowledgedTime',
+          'acknowledgedBy'
+        ]) &&
+        'acknowledgedAtMs' in data &&
+        isPositiveInt(data.acknowledgedAtMs) &&
+        'acknowledgedTime' in data &&
+        isValidTimeKey(data.acknowledgedTime) &&
+        isValidOptionalString(data, 'acknowledgedBy', 0, 40) &&
+        isValidOptionalReminderFields(data);
+    }
+
+    // Transition 2: Staff cancels a pending alert
+    function isValidAlertCancel(data) {
+      let diffKeys = data.diff(resource.data).affectedKeys();
+      return resource.data.status == 'pending' &&
+        data.status is string &&
+        data.status == 'cancelled' &&
+        diffKeys.hasOnly([
+          'status',
+          'cancelledAtMs'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'studentShort',
+          'course',
+          'courseSlug',
+          'date',
+          'time',
+          'status',
+          'source',
+          'destination',
+          'createdAtMs',
+          'expiresAt',
+          'recordId',
+          'remindedAtMs',
+          'remindCount',
+          'cancelledAtMs'
+        ]) &&
+        'cancelledAtMs' in data &&
+        isPositiveInt(data.cancelledAtMs) &&
+        isValidOptionalReminderFields(data);
+    }
+
+    // Transition 3: Staff re-notifies (re-chimes) a pending alert
+    function isValidAlertRemind(data) {
+      let diffKeys = data.diff(resource.data).affectedKeys();
+      return resource.data.status == 'pending' &&
+        data.status is string &&
+        data.status == 'pending' &&
+        diffKeys.hasOnly([
+          'remindedAtMs',
+          'remindCount'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'studentShort',
+          'course',
+          'courseSlug',
+          'date',
+          'time',
+          'status',
+          'source',
+          'destination',
+          'createdAtMs',
+          'expiresAt',
+          'recordId',
+          'remindedAtMs',
+          'remindCount'
+        ]) &&
+        'remindedAtMs' in data &&
+        isPositiveInt(data.remindedAtMs) &&
+        'remindCount' in data &&
+        data.remindCount is int &&
+        data.remindCount >= 1 &&
+        data.remindCount <= 10;
+    }
+
+    function isValidAlertUpdate(data) {
+      return isValidAlertBase(data) &&
+        areImmutableFieldsUnchanged(alertImmutableFields()) &&
+        (
+          isValidAlertAcknowledge(data) ||
+          isValidAlertCancel(data) ||
+          isValidAlertRemind(data)
+        );
+    }
+
+    // ========================================================================
+    // Domain Validators (Presence)
+    // ========================================================================
+
+    function isValidPresence(data) {
+      let fields = [
+        'course',
+        'courseSlug',
+        'deviceId',
+        'deviceType',
+        'date',
+        'online',
+        'lastSeenMs',
+        'expiresAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        validStringLength(data.course, 1, 48) &&
+        isValidCourseSlug(data.courseSlug) &&
+        data.deviceId is string &&
+        data.deviceId.matches('^[a-zA-Z0-9_-]{4,40}$') &&
+        data.deviceType is string &&
+        data.deviceType in ['pc', 'android', 'tablet', 'web'] &&
+        isValidDateKey(data.date) &&
+        data.online is bool &&
+        isPositiveInt(data.lastSeenMs) &&
+        data.expiresAt is timestamp;
+    }
+
+    // ========================================================================
+    // Collection Rules: Aulya Pass Classroom Alert Channels
+    // ========================================================================
+
+    match /pass_channels/{channelId} {
+      // Never allow listing, reading, or writing channel root documents.
+      // Callers must know the exact high-entropy channelId to access subcollections.
+      allow read, write: if false;
+
+      match /alerts/{alertId} {
+        allow read: if isValidChannelId(channelId);
+        allow create: if isValidChannelId(channelId) &&
+          isValidAlertId(alertId) &&
+          isValidAlertCreate(request.resource.data);
+        allow update: if isValidChannelId(channelId) &&
+          isValidAlertId(alertId) &&
+          isValidAlertUpdate(request.resource.data);
+        allow delete: if isValidChannelId(channelId);
+      }
+
+      match /presence/{presenceId} {
+        allow read: if isValidChannelId(channelId);
+        allow create: if isValidChannelId(channelId) &&
+          isValidPresenceId(presenceId) &&
+          isValidPresence(request.resource.data);
+        allow update: if isValidChannelId(channelId) &&
+          isValidPresenceId(presenceId) &&
+          isValidPresence(request.resource.data);
+        allow delete: if isValidChannelId(channelId);
+      }
+    }
+
+    // ========================================================================
+    // Default Deny Catch-All
+    // ========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

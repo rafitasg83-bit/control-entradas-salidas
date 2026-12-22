@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#06244E" />
+  <title>Aulya Pass · Pantalla de Aula</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3" />
+  <link rel="manifest" href="manifest.json?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <script>
+    if (location.protocol === 'http:' && location.hostname === 'pass.aulya.es') {
+      location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <link rel="stylesheet" href="aula.css?v=1" />
+</head>
+<body>
+  <header class="aula-topbar">
+    <div class="aula-topbar-inner">
+      <div class="aula-brand">
+        <div class="aula-brand-icon" aria-hidden="true">
+          <img src="icons/icon-192.png?v=3" alt="" width="36" height="36" />
+        </div>
+        <div class="aula-brand-meta">
+          <span class="aula-course-title" id="aulaCourseTitle">Pantalla de Aula</span>
+          <span class="aula-school-sub" id="aulaSchoolSub">Aulya Pass · Avisos de recogida</span>
+        </div>
+      </div>
+
+      <div class="aula-controls">
+        <span class="conn-pill" id="aulaConnPill" title="Estado de conexión en tiempo real">
+          <span class="conn-dot"></span>
+          <span id="aulaConnLabel">Conectando…</span>
+        </span>
+        <button id="btnToggleCompact" type="button" class="top-chip-btn" title="Ideal para pantalla dividida en panel Android o ventana pequeña en EducaAndOS">
+          Compacto
+        </button>
+        <button id="btnToggleSound" type="button" class="top-chip-btn is-active" title="Activar o silenciar el timbre suave">
+          🔔 Sonido
+        </button>
+        <button id="btnToggleTheme" type="button" class="top-chip-btn" aria-label="Cambiar tema claro u oscuro" title="Claro / Oscuro">
+          🌓
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="aula-main">
+    <!-- Banner de activación de sonido y notificaciones del navegador (1 clic al iniciar la mañana) -->
+    <section id="activateBanner" class="activate-banner" hidden>
+      <div class="activate-banner-copy">
+        <strong>Activa los avisos en este equipo</strong>
+        <span id="activateBannerDesc">Pulsa una vez para permitir el timbre suave y las notificaciones flotantes encima de cualquier programa (EducaAndOS / Android).</span>
+      </div>
+      <div class="activate-banner-actions">
+        <button id="btnActivateAudioNotif" type="button" class="btn-activate">
+          Activar sonido y notificaciones
+        </button>
+      </div>
+    </section>
+
+    <!-- Aviso técnico si faltan reglas Firestore en el proyecto Firebase -->
+    <section id="rulesWarningBox" class="rules-warning" hidden>
+      <strong>Falta activar las reglas de Firestore en Firebase Console:</strong>
+      el equipo directivo debe pegar el bloque <code>pass_channels</code> de <code>firestore.rules</code> en Firebase Console → Firestore Database → Reglas para recibir avisos entre dispositivos.
+    </section>
+
+    <!-- Vista de configuración manual (solo si se abre aula.html sin enlace de aula) -->
+    <section id="setupView" class="setup-card" hidden>
+      <h2>Configurar esta pantalla de aula</h2>
+      <p>Pega aquí el enlace directo de tu aula (generado desde <strong>Aulya Pass → Avisos → Enlaces y QR de aulas</strong>) o introduce el código de canal del colegio y tu curso.</p>
+      <form id="setupForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="setup-field">
+          <label for="inputSetupLink">Enlace completo del aula (opcional, rellena todo automáticamente)</label>
+          <input id="inputSetupLink" type="url" class="setup-input" placeholder="https://pass.aulya.es/aula.html#ch=..." />
+        </div>
+        <div class="setup-field">
+          <label for="inputSetupChannel">Código de canal del colegio</label>
+          <input id="inputSetupChannel" type="text" class="setup-input" placeholder="ap_..." autocomplete="off" />
+        </div>
+        <div class="setup-field">
+          <label for="inputSetupCourse">Nombre exacto del aula (ej. 5.º Primaria B)</label>
+          <input id="inputSetupCourse" type="text" class="setup-input" placeholder="5.º Primaria B" />
+        </div>
+        <div class="setup-field">
+          <label for="inputSetupSchool">Nombre del colegio (opcional)</label>
+          <input id="inputSetupSchool" type="text" class="setup-input" placeholder="CEIP..." />
+        </div>
+        <button type="submit" class="btn-activate" style="align-self:flex-start;">Guardar y conectar aula</button>
+      </form>
+    </section>
+
+    <!-- Tarjetas de avisos pendientes en tiempo real -->
+    <section id="pendingStack" class="pending-stack" aria-live="assertive" hidden></section>
+
+    <!-- Estado tranquilo de espera (cuando no hay avisos pendientes) -->
+    <section id="standbyCard" class="standby-card" hidden>
+      <div class="standby-clock" id="aulaClock">00:00</div>
+      <div class="standby-date" id="aulaDate">—</div>
+      <div class="standby-status-badge" id="standbyStatusBadge">
+        <span>✓</span>
+        <span id="standbyStatusText">Escuchando avisos de Jefatura y Conserjería</span>
+      </div>
+      <p class="standby-hint" id="standbyHint">
+        Puedes minimizar esta pestaña o usar otros programas (PDF, pizarra, navegador): cuando llamen a un alumno/a sonará un timbre suave y saltará el aviso en pantalla. Solo se muestra nombre e iniciales (RGPD).
+      </p>
+      <div class="standby-actions">
+        <button id="btnTestAlert" type="button" class="btn-ghost">Probar sonido y notificación</button>
+        <button id="btnChangeClassroom" type="button" class="btn-ghost">Cambiar aula</button>
+      </div>
+    </section>
+
+    <!-- Avisos atendidos hoy -->
+    <section id="todayCard" class="today-card" hidden>
+      <div class="today-card-header">
+        <h2 class="today-card-title" id="todayCardTitle">Recogidas confirmadas hoy</h2>
+        <span style="font-size: 12px; color: var(--text-tertiary);">Se borran automáticamente al finalizar el día</span>
+      </div>
+      <div id="todayList" class="today-list"></div>
+    </section>
+  </main>
+
+  <footer class="aula-footer">
+    <span>Aulya Pass · Modo Aula · Privacidad RGPD (solo iniciales)</span>
+  </footer>
+
+  <div id="aulaToast" class="aula-toast" role="status" aria-live="polite"></div>
+
+  <script src="aulya-license-config.js?v=4"></script>
+  <script src="classroom-alerts.js?v=1"></script>
+  <script src="aula.js?v=1"></script>
+</body>
+</html>
