@@ -198,17 +198,86 @@
   // ========================================================================
   // URL Helpers para enlaces directos de aula (usa #hash por privacidad)
   // ========================================================================
-  function buildClassroomUrl({ channelId, course, schoolName }) {
-    const baseHref = (global.location && global.location.origin && global.location.origin !== 'null')
+  const STAGE_COURSES = {
+    infantil: {
+      label: 'Educación Infantil',
+      courses: ['Infantil 3 años', 'Infantil 4 años', 'Infantil 5 años']
+    },
+    primaria: {
+      label: 'Educación Primaria',
+      courses: ['1.º Primaria', '2.º Primaria', '3.º Primaria', '4.º Primaria', '5.º Primaria', '6.º Primaria']
+    },
+    eso: {
+      label: 'ESO',
+      courses: ['1.º ESO', '2.º ESO', '3.º ESO', '4.º ESO']
+    },
+    bachillerato: {
+      label: 'Bachillerato',
+      courses: ['1.º Bachillerato', '2.º Bachillerato']
+    }
+  };
+
+  function normalizeStagesList(stages) {
+    const arr = Array.isArray(stages)
+      ? stages
+      : String(stages || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const valid = arr.filter((s) => Boolean(STAGE_COURSES[s]));
+    return valid.length > 0 ? valid : ['infantil', 'primaria'];
+  }
+
+  function normalizeLinesCount(lines) {
+    const n = Number(lines);
+    return [1, 2, 3, 4].includes(n) ? n : 2;
+  }
+
+  function getGroupedClassrooms(stages, lines) {
+    const validStages = normalizeStagesList(stages);
+    const lineCount = normalizeLinesCount(lines);
+    const groups = lineCount === 1 ? [] : ['A', 'B', 'C', 'D'].slice(0, lineCount);
+    return ['infantil', 'primaria', 'eso', 'bachillerato']
+      .filter((key) => validStages.includes(key))
+      .map((key) => {
+        const cfg = STAGE_COURSES[key];
+        const items = [];
+        for (const c of cfg.courses) {
+          if (groups.length === 0) items.push(c);
+          else groups.forEach((g) => items.push(`${c} ${g}`));
+        }
+        return { key, label: cfg.label, classrooms: items };
+      });
+  }
+
+  function getBaseAulaHref() {
+    return (global.location && global.location.origin && global.location.origin !== 'null')
       ? new URL('./aula.html', global.location.href).href
       : 'https://pass.aulya.es/aula.html';
+  }
+
+  function buildClassroomUrl({ channelId, course, schoolName, stages, lines }) {
     const params = new URLSearchParams();
     params.set('ch', String(channelId || '').trim());
     params.set('c', String(course || '').trim());
     if (schoolName && String(schoolName).trim()) {
       params.set('s', String(schoolName).trim());
     }
-    return `${baseHref}#${params.toString()}`;
+    if (stages) {
+      params.set('st', normalizeStagesList(stages).join(','));
+    }
+    if (lines) {
+      params.set('l', String(normalizeLinesCount(lines)));
+    }
+    return `${getBaseAulaHref()}#${params.toString()}`;
+  }
+
+  function buildSchoolPickerUrl({ channelId, schoolName, stages, lines }) {
+    const params = new URLSearchParams();
+    params.set('ch', String(channelId || '').trim());
+    if (schoolName && String(schoolName).trim()) {
+      params.set('s', String(schoolName).trim());
+    }
+    params.set('st', normalizeStagesList(stages).join(','));
+    params.set('l', String(normalizeLinesCount(lines)));
+    return `${getBaseAulaHref()}#${params.toString()}`;
   }
 
   function parseClassroomHash(rawHash) {
@@ -219,8 +288,16 @@
       const channelId = (params.get('ch') || '').trim();
       const course = (params.get('c') || '').trim();
       const schoolName = (params.get('s') || '').trim();
+      const stagesRaw = (params.get('st') || '').trim();
+      const linesRaw = (params.get('l') || '').trim();
       if (!channelId && !course) return null;
-      return { channelId, course, schoolName };
+      return {
+        channelId,
+        course,
+        schoolName,
+        stages: stagesRaw ? normalizeStagesList(stagesRaw) : ['infantil', 'primaria'],
+        lines: linesRaw ? normalizeLinesCount(linesRaw) : 2
+      };
     } catch {
       return null;
     }
@@ -1039,7 +1116,9 @@
     getDeviceTypeLabel,
     toLocalISODate,
     toLocalHHMM,
+    getGroupedClassrooms,
     buildClassroomUrl,
+    buildSchoolPickerUrl,
     parseClassroomHash,
     unlockAudio,
     playClassroomChime,

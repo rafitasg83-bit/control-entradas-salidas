@@ -19,7 +19,7 @@
       location.replace('https://' + location.host + location.pathname + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="aula.css?v=1" />
+  <link rel="stylesheet" href="aula.css?v=2" />
 </head>
 <body>
   <header class="aula-topbar">
@@ -72,13 +72,29 @@
       el equipo directivo debe pegar el bloque <code>pass_channels</code> de <code>firestore.rules</code> en Firebase Console → Firestore Database → Reglas para recibir avisos entre dispositivos.
     </section>
 
+    <!-- Selector visual de aula en 1 toque (Enlace único del claustro) -->
+    <section id="pickerView" class="setup-card picker-card" hidden>
+      <div class="picker-head">
+        <div>
+          <span class="picker-badge" id="pickerSchoolBadge">Aulya Pass</span>
+          <h2 class="picker-title">Elige tu aula en este equipo</h2>
+          <p class="picker-sub">Pulsa tu clase una sola vez. Quedará guardada para todo el curso y se activarán el sonido y las notificaciones automáticamente.</p>
+        </div>
+      </div>
+      <div id="pickerStagesContainer" class="picker-stages"></div>
+      <div class="picker-footer">
+        <span class="picker-tip">💡 Consejo EducaAndOS / Android: tras elegir tu aula, fija la pestaña o pulsa «Añadir a pantalla de inicio».</span>
+        <button id="btnOpenManualSetup" type="button" class="btn-ghost" style="font-size: 12.5px; padding: 7px 12px;">Configuración manual</button>
+      </div>
+    </section>
+
     <!-- Vista de configuración manual (solo si se abre aula.html sin enlace de aula) -->
     <section id="setupView" class="setup-card" hidden>
       <h2>Configurar esta pantalla de aula</h2>
-      <p>Pega aquí el enlace directo de tu aula (generado desde <strong>Aulya Pass → Avisos → Enlaces y QR de aulas</strong>) o introduce el código de canal del colegio y tu curso.</p>
+      <p>Pega aquí el enlace único del claustro o el enlace directo de tu aula (generado desde <strong>Aulya Pass → Avisos → Enlaces y QR de aulas</strong>).</p>
       <form id="setupForm" style="display:flex;flex-direction:column;gap:12px;">
         <div class="setup-field">
-          <label for="inputSetupLink">Enlace completo del aula (opcional, rellena todo automáticamente)</label>
+          <label for="inputSetupLink">Enlace del colegio o aula (rellena todo automáticamente)</label>
           <input id="inputSetupLink" type="url" class="setup-input" placeholder="https://pass.aulya.es/aula.html#ch=..." />
         </div>
         <div class="setup-field">
@@ -93,7 +109,10 @@
           <label for="inputSetupSchool">Nombre del colegio (opcional)</label>
           <input id="inputSetupSchool" type="text" class="setup-input" placeholder="CEIP..." />
         </div>
-        <button type="submit" class="btn-activate" style="align-self:flex-start;">Guardar y conectar aula</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="submit" class="btn-activate">Guardar y conectar aula</button>
+          <button id="btnBackToPicker" type="button" class="btn-ghost" hidden>Volver al selector de aulas</button>
+        </div>
       </form>
     </section>
 
@@ -134,7 +153,7 @@
   <div id="aulaToast" class="aula-toast" role="status" aria-live="polite"></div>
 
   <script src="aulya-license-config.js?v=4"></script>
-  <script src="classroom-alerts.js?v=1"></script>
-  <script src="aula.js?v=1"></script>
+  <script src="classroom-alerts.js?v=2"></script>
+  <script src="aula.js?v=2"></script>
 </body>
 </html>

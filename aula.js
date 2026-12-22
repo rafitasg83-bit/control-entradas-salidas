@@ -29,12 +29,17 @@
     activateBannerDesc: $('activateBannerDesc'),
     btnActivateAudioNotif: $('btnActivateAudioNotif'),
     rulesWarningBox: $('rulesWarningBox'),
+    pickerView: $('pickerView'),
+    pickerSchoolBadge: $('pickerSchoolBadge'),
+    pickerStagesContainer: $('pickerStagesContainer'),
+    btnOpenManualSetup: $('btnOpenManualSetup'),
     setupView: $('setupView'),
     setupForm: $('setupForm'),
     inputSetupLink: $('inputSetupLink'),
     inputSetupChannel: $('inputSetupChannel'),
     inputSetupCourse: $('inputSetupCourse'),
     inputSetupSchool: $('inputSetupSchool'),
+    btnBackToPicker: $('btnBackToPicker'),
     pendingStack: $('pendingStack'),
     standbyCard: $('standbyCard'),
     aulaClock: $('aulaClock'),
@@ -49,7 +54,9 @@
   };
 
   const state = {
-    config: null, // { channelId, course, schoolName }
+    config: null, // { channelId, course, schoolName, stages, lines }
+    schoolContext: null, // { channelId, schoolName, stages, lines } para el selector en 1 toque
+    manualSetupForced: false,
     todayIso: API.toLocalISODate(),
     deviceId: API.getOrCreateDeviceId(),
     deviceType: API.detectDeviceType(),
@@ -154,21 +161,66 @@
   // ========================================================================
   function loadClassroomConfig() {
     const fromHash = API.parseClassroomHash(window.location.hash);
+
+    // 1. Enlace directo de un aula concreta (#ch=...&c=5.º Primaria B...)
     if (fromHash && API.isValidChannelId(fromHash.channelId) && fromHash.course) {
       const cfg = {
         channelId: fromHash.channelId,
         course: fromHash.course,
-        schoolName: fromHash.schoolName || 'Aulya Pass'
+        schoolName: fromHash.schoolName || 'Aulya Pass',
+        stages: fromHash.stages,
+        lines: fromHash.lines
+      };
+      state.schoolContext = {
+        channelId: cfg.channelId,
+        schoolName: cfg.schoolName,
+        stages: cfg.stages,
+        lines: cfg.lines
       };
       try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {}
       return cfg;
     }
 
+    // 2. Enlace único del claustro (#ch=...&s=...&st=...&l=... sin curso)
+    if (fromHash && API.isValidChannelId(fromHash.channelId) && !fromHash.course) {
+      state.schoolContext = {
+        channelId: fromHash.channelId,
+        schoolName: fromHash.schoolName || 'Aulya Pass',
+        stages: fromHash.stages,
+        lines: fromHash.lines
+      };
+      // Si este equipo ya eligió su aula para este mismo colegio, entrar directo
+      try {
+        const raw = localStorage.getItem(CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.channelId === fromHash.channelId && parsed.course) {
+            const merged = {
+              ...parsed,
+              schoolName: fromHash.schoolName || parsed.schoolName || 'Aulya Pass',
+              stages: fromHash.stages,
+              lines: fromHash.lines
+            };
+            localStorage.setItem(CFG_KEY, JSON.stringify(merged));
+            return merged;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    // 3. Sin hash: recuperar la última aula configurada en este equipo
     try {
       const raw = localStorage.getItem(CFG_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && API.isValidChannelId(parsed.channelId) && parsed.course) {
+          state.schoolContext = {
+            channelId: parsed.channelId,
+            schoolName: parsed.schoolName || 'Aulya Pass',
+            stages: parsed.stages || ['infantil', 'primaria'],
+            lines: parsed.lines || 2
+          };
           return parsed;
         }
       }
@@ -179,6 +231,13 @@
 
   function saveClassroomConfig(cfg) {
     state.config = cfg;
+    state.schoolContext = {
+      channelId: cfg.channelId,
+      schoolName: cfg.schoolName || 'Aulya Pass',
+      stages: cfg.stages || ['infantil', 'primaria'],
+      lines: cfg.lines || 2
+    };
+    state.manualSetupForced = false;
     try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {}
     const hashUrl = API.buildClassroomUrl(cfg);
     try {
@@ -300,15 +359,60 @@
     }
   }
 
+  function renderSchoolPicker() {
+    if (!state.schoolContext || !dom.pickerView || !dom.pickerStagesContainer) return;
+    const ctx = state.schoolContext;
+    dom.courseTitle.textContent = ctx.schoolName || 'Aulya Pass';
+    dom.schoolSub.textContent = 'Selecciona tu aula en este equipo';
+    if (dom.pickerSchoolBadge) dom.pickerSchoolBadge.textContent = ctx.schoolName || 'Aulya Pass';
+    document.title = `Elegir aula · ${ctx.schoolName || 'Aulya Pass'}`;
+
+    const groups = API.getGroupedClassrooms(ctx.stages, ctx.lines);
+    dom.pickerStagesContainer.innerHTML = groups
+      .map(
+        (g) => `
+          <div class="picker-stage-group">
+            <div class="picker-stage-label">${escapeHtml(g.label)}</div>
+            <div class="picker-grid">
+              ${g.classrooms
+                .map((c) => `<button type="button" class="picker-btn" data-pick-course="${escapeHtml(c)}">${escapeHtml(c)}</button>`)
+                .join('')}
+            </div>
+          </div>`
+      )
+      .join('');
+
+    dom.pickerStagesContainer.querySelectorAll('[data-pick-course]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const course = btn.dataset.pickCourse;
+        saveClassroomConfig({
+          channelId: ctx.channelId,
+          course,
+          schoolName: ctx.schoolName || 'Aulya Pass',
+          stages: ctx.stages,
+          lines: ctx.lines
+        });
+        await activateAudioAndNotifications();
+        startLiveConnection();
+        showToast(`Aula ${course} guardada en este equipo`);
+      });
+    });
+  }
+
   function renderAlerts() {
     if (!state.config) {
-      dom.setupView.hidden = false;
+      const showPicker = Boolean(state.schoolContext && !state.manualSetupForced);
+      if (dom.pickerView) dom.pickerView.hidden = !showPicker;
+      dom.setupView.hidden = showPicker;
+      if (dom.btnBackToPicker) dom.btnBackToPicker.hidden = !state.schoolContext;
       dom.pendingStack.hidden = true;
       dom.standbyCard.hidden = true;
       dom.todayCard.hidden = true;
+      if (showPicker) renderSchoolPicker();
       return;
     }
 
+    if (dom.pickerView) dom.pickerView.hidden = true;
     dom.setupView.hidden = true;
     const pending = state.alerts.filter((a) => a.status === 'pending');
     const resolved = state.alerts.filter((a) => a.status === 'acknowledged' || a.status === 'cancelled');
@@ -517,27 +621,57 @@
     dom.btnChangeClassroom.addEventListener('click', () => {
       if (state.config) sendPresence(false);
       stopLiveConnection();
-      dom.inputSetupChannel.value = (state.config && state.config.channelId) || '';
+      dom.inputSetupChannel.value = (state.config && state.config.channelId) || (state.schoolContext && state.schoolContext.channelId) || '';
       dom.inputSetupCourse.value = (state.config && state.config.course) || '';
-      dom.inputSetupSchool.value = (state.config && state.config.schoolName) || '';
+      dom.inputSetupSchool.value = (state.config && state.config.schoolName) || (state.schoolContext && state.schoolContext.schoolName) || '';
       dom.inputSetupLink.value = '';
       state.config = null;
+      state.manualSetupForced = false;
+      updateActivationBanner();
       renderAlerts();
     });
+
+    if (dom.btnOpenManualSetup) {
+      dom.btnOpenManualSetup.addEventListener('click', () => {
+        state.manualSetupForced = true;
+        if (state.schoolContext) {
+          dom.inputSetupChannel.value = state.schoolContext.channelId || '';
+          dom.inputSetupSchool.value = state.schoolContext.schoolName || '';
+        }
+        renderAlerts();
+      });
+    }
+
+    if (dom.btnBackToPicker) {
+      dom.btnBackToPicker.addEventListener('click', () => {
+        state.manualSetupForced = false;
+        renderAlerts();
+      });
+    }
 
     dom.inputSetupLink.addEventListener('input', () => {
       const raw = dom.inputSetupLink.value.trim();
       const hashIdx = raw.indexOf('#');
       if (hashIdx === -1) return;
       const parsed = API.parseClassroomHash(raw.slice(hashIdx));
-      if (parsed) {
+      if (parsed && API.isValidChannelId(parsed.channelId)) {
         if (parsed.channelId) dom.inputSetupChannel.value = parsed.channelId;
         if (parsed.course) dom.inputSetupCourse.value = parsed.course;
         if (parsed.schoolName) dom.inputSetupSchool.value = parsed.schoolName;
+        if (!parsed.course) {
+          state.schoolContext = {
+            channelId: parsed.channelId,
+            schoolName: parsed.schoolName || 'Aulya Pass',
+            stages: parsed.stages,
+            lines: parsed.lines
+          };
+          state.manualSetupForced = false;
+          renderAlerts();
+        }
       }
     });
 
-    dom.setupForm.addEventListener('submit', (e) => {
+    dom.setupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const channelId = dom.inputSetupChannel.value.trim();
       const course = dom.inputSetupCourse.value.trim();
@@ -550,17 +684,23 @@
         showToast('Escribe el nombre exacto del aula (ej. 5.º Primaria B)');
         return;
       }
-      saveClassroomConfig({ channelId, course, schoolName });
+      saveClassroomConfig({
+        channelId,
+        course,
+        schoolName,
+        stages: (state.schoolContext && state.schoolContext.stages) || ['infantil', 'primaria'],
+        lines: (state.schoolContext && state.schoolContext.lines) || 2
+      });
+      await activateAudioAndNotifications();
       startLiveConnection();
       showToast(`Aula ${course} conectada`);
     });
 
     window.addEventListener('hashchange', () => {
       const next = loadClassroomConfig();
-      if (next) {
-        state.config = next;
-        startLiveConnection();
-      }
+      state.config = next;
+      state.manualSetupForced = false;
+      startLiveConnection();
     });
 
     document.addEventListener('visibilitychange', () => {

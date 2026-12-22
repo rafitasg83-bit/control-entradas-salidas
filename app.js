@@ -366,6 +366,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     btnResetAllData: $('btnResetAllData'),
 
     classroomLinksModal: $('classroomLinksModal'),
+    btnCopyQuickSchoolLink: $('btnCopyQuickSchoolLink'),
+    schoolPickerQrBox: $('schoolPickerQrBox'),
+    btnCopySchoolPickerLink: $('btnCopySchoolPickerLink'),
+    linkOpenSchoolPicker: $('linkOpenSchoolPicker'),
     btnCloseClassroomLinks: $('btnCloseClassroomLinks'),
     btnCopyAllClassroomLinks: $('btnCopyAllClassroomLinks'),
     btnPrintClassroomQrs: $('btnPrintClassroomQrs'),
@@ -2778,6 +2782,32 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     });
   }
 
+  function getSchoolPickerUrl() {
+    const api = window.AulyaClassroomAlerts;
+    if (!api) return '';
+    const channelId = ensureClassroomChannelId();
+    const schoolName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar')
+      ? 'Aulya Pass'
+      : state.settings.schoolName;
+    return api.buildSchoolPickerUrl({
+      channelId,
+      schoolName,
+      stages: state.settings.stages,
+      lines: state.settings.lines
+    });
+  }
+
+  async function copySchoolPickerUrl() {
+    const url = getSchoolPickerUrl();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Enlace único del claustro copiado · Envíalo por Séneca o correo');
+    } catch {
+      prompt('Copia este enlace único para todo el claustro:', url);
+    }
+  }
+
   function openClassroomLinksModal() {
     if (!dom.classroomLinksModal || !dom.classroomLinksGrid || !window.AulyaClassroomAlerts) return;
     const api = window.AulyaClassroomAlerts;
@@ -2788,9 +2818,25 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       ? 'Aulya Pass'
       : state.settings.schoolName;
 
+    const pickerUrl = getSchoolPickerUrl();
+    if (dom.linkOpenSchoolPicker) dom.linkOpenSchoolPicker.href = pickerUrl;
+    if (dom.schoolPickerQrBox) {
+      try {
+        dom.schoolPickerQrBox.innerHTML = window.AulyaQR ? window.AulyaQR.toSvg(pickerUrl, { size: 100 }) : '';
+      } catch {
+        dom.schoolPickerQrBox.innerHTML = '';
+      }
+    }
+
     dom.classroomLinksGrid.innerHTML = classrooms
       .map((course) => {
-        const url = api.buildClassroomUrl({ channelId, course, schoolName });
+        const url = api.buildClassroomUrl({
+          channelId,
+          course,
+          schoolName,
+          stages: state.settings.stages,
+          lines: state.settings.lines
+        });
         const slug = api.slugifyCourse(course);
         const isOnline = onlineMap.has(slug);
         let qrHtml = '';
@@ -3206,6 +3252,12 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       });
     }
 
+    if (dom.btnCopyQuickSchoolLink) {
+      dom.btnCopyQuickSchoolLink.addEventListener('click', copySchoolPickerUrl);
+    }
+    if (dom.btnCopySchoolPickerLink) {
+      dom.btnCopySchoolPickerLink.addEventListener('click', copySchoolPickerUrl);
+    }
     if (dom.btnOpenClassroomLinks) {
       dom.btnOpenClassroomLinks.addEventListener('click', openClassroomLinksModal);
     }

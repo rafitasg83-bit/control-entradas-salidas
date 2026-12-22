@@ -25,7 +25,7 @@
       location.replace('https://' + location.host + location.pathname + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
   <link rel="stylesheet" href="aulya-license.css?v=4" />
   <script>
     (function () {
@@ -668,6 +668,13 @@
             <span class="avisos-conn-dot"></span>
             <span id="avisosConnLabel">Conectando…</span>
           </span>
+          <button id="btnCopyQuickSchoolLink" type="button" class="btn-secondary" title="Copia un único enlace para todo el claustro: cada maestro elige su aula en 1 toque">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span>Enlace único claustro</span>
+          </button>
           <button id="btnOpenClassroomLinks" type="button" class="btn-blue-sm">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1"/>
@@ -1327,12 +1334,26 @@
         </button>
       </div>
       <div class="modal-body">
+        <!-- Enlace único recomendado para todo el claustro -->
+        <div class="school-picker-banner">
+          <div class="school-picker-qr" id="schoolPickerQrBox"></div>
+          <div class="school-picker-copy">
+            <span class="school-picker-tag">⭐ Recomendado para PC EducaAndOS y paneles Android</span>
+            <h3 class="school-picker-title">Enlace único para todo el claustro</h3>
+            <p class="school-picker-desc">Envía <strong>un solo enlace</strong> por Séneca o correo al profesorado. Al abrirlo en su clase, cada tutor elige su curso en 1 toque y queda guardado para todo el curso (con sonido y notificaciones activados).</p>
+            <div class="inline-actions" style="margin-top: 8px;">
+              <button id="btnCopySchoolPickerLink" type="button" class="btn-blue-sm">Copiar enlace único del claustro</button>
+              <a id="linkOpenSchoolPicker" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">Abrir selector ↗</a>
+            </div>
+          </div>
+        </div>
+
         <div class="qr-toolbar">
           <div class="qr-toolbar-hint">
-            <strong>Tip EducaAndOS / Android:</strong> Fija la pestaña en Firefox/Chromium o pulsa <em>«Añadir a pantalla de inicio»</em> en el panel. No requiere inicio de sesión docente.
+            <strong>O usa enlaces/QR individuales por clase:</strong> fija la pestaña en Firefox/Chromium o pulsa <em>«Añadir a pantalla de inicio»</em> en el panel. No requiere inicio de sesión docente.
           </div>
           <div class="inline-actions">
-            <button id="btnCopyAllClassroomLinks" type="button" class="btn-secondary">Copiar lista de enlaces</button>
+            <button id="btnCopyAllClassroomLinks" type="button" class="btn-secondary">Copiar lista por clase</button>
             <button id="btnPrintClassroomQrs" type="button" class="btn-blue-sm">Imprimir hoja de QR</button>
           </div>
         </div>
@@ -1346,8 +1367,8 @@
 
   <script src="aulya-license-config.js?v=4"></script>
   <script src="aulya-license.js?v=5"></script>
-  <script src="classroom-alerts.js?v=1"></script>
+  <script src="classroom-alerts.js?v=2"></script>
   <script src="qr-svg.js?v=1"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
