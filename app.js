@@ -2493,6 +2493,8 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       } else if (status === 'permission-denied') {
         dom.avisosConnPill.classList.add('is-error');
         dom.avisosConnLabel.textContent = 'Reglas Firestore pendientes';
+      } else if (status === 'local') {
+        dom.avisosConnLabel.textContent = 'Modo local (esperando nube)';
       } else if (status === 'error') {
         dom.avisosConnPill.classList.add('is-error');
         dom.avisosConnLabel.textContent = 'Solo modo local';

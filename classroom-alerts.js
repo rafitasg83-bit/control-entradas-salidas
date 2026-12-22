@@ -374,11 +374,47 @@
   }
 
   // ========================================================================
-  // Espejo local con BroadcastChannel (pruebas instantáneas en el mismo equipo)
+  // Espejo local con BroadcastChannel + suscriptores en la misma pestaña
   // ========================================================================
   const localChannels = new Map();
-  const localAlertsStore = new Map();   // channelId -> Map(alertId -> alert)
-  const localPresenceStore = new Map(); // channelId -> Map(presenceId -> presence)
+  const localAlertsStore = new Map();      // channelId -> Map(alertId -> alert)
+  const localPresenceStore = new Map();    // channelId -> Map(presenceId -> presence)
+  const localAlertSubscribers = new Map(); // channelId -> Set<fn>
+  const localPresenceSubscribers = new Map(); // channelId -> Set<fn>
+
+  function withTimeout(promise, ms = 4500) {
+    let timer = null;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const err = new Error('Tiempo de espera agotado al sincronizar con Firestore');
+          err.code = 'timeout';
+          reject(err);
+        }, ms);
+      })
+    ]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  function alertFreshnessScore(a) {
+    if (!a) return 0;
+    const statusWeight = a.status === 'acknowledged' || a.status === 'cancelled' ? 2 : 1;
+    const ts = Math.max(
+      Number(a.acknowledgedAtMs || 0),
+      Number(a.cancelledAtMs || 0),
+      Number(a.remindedAtMs || 0),
+      Number(a.createdAtMs || 0)
+    );
+    return statusWeight * 1e15 + ts;
+  }
+
+  function pickFresherAlert(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    return alertFreshnessScore(b) >= alertFreshnessScore(a) ? b : a;
+  }
 
   function getBroadcastChannel(channelId) {
     if (typeof BroadcastChannel === 'undefined') return null;
@@ -395,18 +431,39 @@
     } catch {}
   }
 
-  function putLocalAlert(channelId, alert) {
-    if (!localAlertsStore.has(channelId)) localAlertsStore.set(channelId, new Map());
-    localAlertsStore.get(channelId).set(alert.id, alert);
+  function notifyLocalAlertSubscribers(channelId) {
+    const subs = localAlertSubscribers.get(channelId);
+    if (!subs) return;
+    subs.forEach((fn) => {
+      try { fn(); } catch {}
+    });
   }
 
-  function putLocalPresence(channelId, presenceId, data) {
+  function notifyLocalPresenceSubscribers(channelId) {
+    const subs = localPresenceSubscribers.get(channelId);
+    if (!subs) return;
+    subs.forEach((fn) => {
+      try { fn(); } catch {}
+    });
+  }
+
+  function putLocalAlert(channelId, alert, notify = true) {
+    if (!alert || !alert.id) return;
+    if (!localAlertsStore.has(channelId)) localAlertsStore.set(channelId, new Map());
+    const map = localAlertsStore.get(channelId);
+    const merged = pickFresherAlert(map.get(alert.id), alert);
+    map.set(alert.id, merged);
+    if (notify) notifyLocalAlertSubscribers(channelId);
+  }
+
+  function putLocalPresence(channelId, presenceId, data, notify = true) {
     if (!localPresenceStore.has(channelId)) localPresenceStore.set(channelId, new Map());
     localPresenceStore.get(channelId).set(presenceId, data);
+    if (notify) notifyLocalPresenceSubscribers(channelId);
   }
 
   // ========================================================================
-  // Operaciones de Avisos (Firestore + BroadcastChannel espejo)
+  // Operaciones de Avisos (Firestore + BroadcastChannel espejo inmediato)
   // ========================================================================
   async function sendAlert({
     channelId,
@@ -450,21 +507,24 @@
     };
 
     const localAlert = { id: alertId, ...alertData };
-    putLocalAlert(channelId, localAlert);
+    putLocalAlert(channelId, localAlert, true);
     postLocalBroadcast(channelId, { kind: 'alert_upsert', alert: localAlert });
 
     try {
-      const db = await ensureFirestore();
+      const db = await withTimeout(ensureFirestore(), 4500);
       const expiresAt = global.firebase.firestore.Timestamp.fromDate(endOfDay);
-      await db
-        .collection('pass_channels')
-        .doc(channelId)
-        .collection('alerts')
-        .doc(alertId)
-        .set({
-          ...alertData,
-          expiresAt
-        });
+      await withTimeout(
+        db
+          .collection('pass_channels')
+          .doc(channelId)
+          .collection('alerts')
+          .doc(alertId)
+          .set({
+            ...alertData,
+            expiresAt
+          }),
+        4500
+      );
       return { ok: true, transport: 'firestore', alert: localAlert };
     } catch (err) {
       const code = (err && err.code) || 'error';
@@ -485,20 +545,24 @@
     const existing = localAlertsStore.get(channelId)?.get(alertId);
     if (existing) {
       const updated = { ...existing, ...patch };
-      putLocalAlert(channelId, updated);
+      putLocalAlert(channelId, updated, true);
       postLocalBroadcast(channelId, { kind: 'alert_upsert', alert: updated });
     } else {
       postLocalBroadcast(channelId, { kind: 'alert_patch', alertId, patch });
+      notifyLocalAlertSubscribers(channelId);
     }
 
     try {
-      const db = await ensureFirestore();
-      await db
-        .collection('pass_channels')
-        .doc(channelId)
-        .collection('alerts')
-        .doc(alertId)
-        .update(patch);
+      const db = await withTimeout(ensureFirestore(), 4500);
+      await withTimeout(
+        db
+          .collection('pass_channels')
+          .doc(channelId)
+          .collection('alerts')
+          .doc(alertId)
+          .update(patch),
+        4500
+      );
       return { ok: true };
     } catch (err) {
       return { ok: false, code: (err && err.code) || 'error', error: err };
@@ -515,20 +579,24 @@
     const existing = localAlertsStore.get(channelId)?.get(alertId);
     if (existing) {
       const updated = { ...existing, ...patch };
-      putLocalAlert(channelId, updated);
+      putLocalAlert(channelId, updated, true);
       postLocalBroadcast(channelId, { kind: 'alert_upsert', alert: updated });
     } else {
       postLocalBroadcast(channelId, { kind: 'alert_patch', alertId, patch });
+      notifyLocalAlertSubscribers(channelId);
     }
 
     try {
-      const db = await ensureFirestore();
-      await db
-        .collection('pass_channels')
-        .doc(channelId)
-        .collection('alerts')
-        .doc(alertId)
-        .update(patch);
+      const db = await withTimeout(ensureFirestore(), 4500);
+      await withTimeout(
+        db
+          .collection('pass_channels')
+          .doc(channelId)
+          .collection('alerts')
+          .doc(alertId)
+          .update(patch),
+        4500
+      );
       return { ok: true };
     } catch (err) {
       return { ok: false, code: (err && err.code) || 'error', error: err };
@@ -547,20 +615,24 @@
     const existing = localAlertsStore.get(channelId)?.get(alertId);
     if (existing) {
       const updated = { ...existing, ...patch };
-      putLocalAlert(channelId, updated);
+      putLocalAlert(channelId, updated, true);
       postLocalBroadcast(channelId, { kind: 'alert_upsert', alert: updated });
     } else {
       postLocalBroadcast(channelId, { kind: 'alert_patch', alertId, patch });
+      notifyLocalAlertSubscribers(channelId);
     }
 
     try {
-      const db = await ensureFirestore();
-      await db
-        .collection('pass_channels')
-        .doc(channelId)
-        .collection('alerts')
-        .doc(alertId)
-        .update(patch);
+      const db = await withTimeout(ensureFirestore(), 4500);
+      await withTimeout(
+        db
+          .collection('pass_channels')
+          .doc(channelId)
+          .collection('alerts')
+          .doc(alertId)
+          .update(patch),
+        4500
+      );
       return { ok: true };
     } catch (err) {
       return { ok: false, code: (err && err.code) || 'error', error: err };
@@ -589,21 +661,24 @@
       lastSeenMs: now.getTime()
     };
 
-    putLocalPresence(channelId, presenceId, { id: presenceId, ...payload });
+    putLocalPresence(channelId, presenceId, { id: presenceId, ...payload }, true);
     postLocalBroadcast(channelId, { kind: 'presence_upsert', presenceId, data: { id: presenceId, ...payload } });
 
     try {
-      const db = await ensureFirestore();
+      const db = await withTimeout(ensureFirestore(), 4500);
       const expiresAt = global.firebase.firestore.Timestamp.fromDate(getEndOfDayDate(now));
-      await db
-        .collection('pass_channels')
-        .doc(channelId)
-        .collection('presence')
-        .doc(presenceId)
-        .set({
-          ...payload,
-          expiresAt
-        });
+      await withTimeout(
+        db
+          .collection('pass_channels')
+          .doc(channelId)
+          .collection('presence')
+          .doc(presenceId)
+          .set({
+            ...payload,
+            expiresAt
+          }),
+        4500
+      );
       return { ok: true };
     } catch (err) {
       return { ok: false, code: (err && err.code) || 'error', error: err };
@@ -638,6 +713,7 @@
 
     let closed = false;
     let unsubFs = null;
+    let seenServerSnap = false;
     const remoteMap = new Map();
 
     const emit = () => {
@@ -650,24 +726,37 @@
         }
       }
       for (const [k, v] of remoteMap.entries()) {
-        if (v && v.date === todayIso) merged.set(k, v);
+        if (v && v.date === todayIso) {
+          merged.set(k, pickFresherAlert(merged.get(k), v));
+        }
       }
       const list = Array.from(merged.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
       onUpdate(list);
     };
+
+    if (!localAlertSubscribers.has(channelId)) localAlertSubscribers.set(channelId, new Set());
+    localAlertSubscribers.get(channelId).add(emit);
 
     const bc = getBroadcastChannel(channelId);
     const onBcMessage = (ev) => {
       const msg = ev && ev.data;
       if (!msg) return;
       if (msg.kind === 'alert_upsert' && msg.alert) {
-        putLocalAlert(channelId, msg.alert);
-        emit();
+        putLocalAlert(channelId, msg.alert, true);
       } else if (msg.kind === 'alert_patch' && msg.alertId && msg.patch) {
         const prev = remoteMap.get(msg.alertId) || localAlertsStore.get(channelId)?.get(msg.alertId);
         if (prev) {
-          putLocalAlert(channelId, { ...prev, ...msg.patch });
-          emit();
+          putLocalAlert(channelId, { ...prev, ...msg.patch }, true);
+        }
+      } else if (msg.kind === 'sync_request') {
+        // Responder a aulas recién abiertas en el mismo navegador con los avisos locales del día
+        const localMap = localAlertsStore.get(channelId);
+        if (localMap) {
+          for (const a of localMap.values()) {
+            if (a && a.date === todayIso) {
+              postLocalBroadcast(channelId, { kind: 'alert_upsert', alert: a });
+            }
+          }
         }
       }
     };
@@ -686,9 +775,17 @@
             (snap) => {
               remoteMap.clear();
               snap.forEach((doc) => {
-                remoteMap.set(doc.id, { id: doc.id, ...doc.data() });
+                const item = { id: doc.id, ...doc.data() };
+                remoteMap.set(doc.id, item);
+                putLocalAlert(channelId, item, false);
               });
-              if (onStatus) onStatus('connected');
+              const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
+              if (!fromCache) {
+                seenServerSnap = true;
+                if (onStatus) onStatus('connected');
+              } else if (!seenServerSnap && onStatus) {
+                onStatus('local');
+              }
               emit();
             },
             (err) => {
@@ -707,6 +804,7 @@
 
     return () => {
       closed = true;
+      localAlertSubscribers.get(channelId)?.delete(emit);
       if (typeof unsubFs === 'function') unsubFs();
       if (bc) bc.removeEventListener('message', onBcMessage);
     };
@@ -720,6 +818,7 @@
 
     let closed = false;
     let unsubFs = null;
+    let seenServerSnap = false;
     const remoteMap = new Map();
 
     const emit = () => {
@@ -732,28 +831,34 @@
         }
       }
       for (const [k, v] of remoteMap.entries()) {
-        if (v && v.courseSlug === courseSlug && v.date === todayIso) merged.set(k, v);
+        if (v && v.courseSlug === courseSlug && v.date === todayIso) {
+          merged.set(k, pickFresherAlert(merged.get(k), v));
+        }
       }
       const list = Array.from(merged.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
       onUpdate(list);
     };
+
+    if (!localAlertSubscribers.has(channelId)) localAlertSubscribers.set(channelId, new Set());
+    localAlertSubscribers.get(channelId).add(emit);
 
     const bc = getBroadcastChannel(channelId);
     const onBcMessage = (ev) => {
       const msg = ev && ev.data;
       if (!msg) return;
       if (msg.kind === 'alert_upsert' && msg.alert && msg.alert.courseSlug === courseSlug) {
-        putLocalAlert(channelId, msg.alert);
-        emit();
+        putLocalAlert(channelId, msg.alert, true);
       } else if (msg.kind === 'alert_patch' && msg.alertId && msg.patch) {
         const prev = remoteMap.get(msg.alertId) || localAlertsStore.get(channelId)?.get(msg.alertId);
         if (prev) {
-          putLocalAlert(channelId, { ...prev, ...msg.patch });
-          emit();
+          putLocalAlert(channelId, { ...prev, ...msg.patch }, true);
         }
       }
     };
-    if (bc) bc.addEventListener('message', onBcMessage);
+    if (bc) {
+      bc.addEventListener('message', onBcMessage);
+      postLocalBroadcast(channelId, { kind: 'sync_request', courseSlug });
+    }
 
     if (onStatus) onStatus('connecting');
     ensureFirestore()
@@ -771,10 +876,18 @@
               snap.forEach((doc) => {
                 const data = doc.data();
                 if (data && data.date === todayIso) {
-                  remoteMap.set(doc.id, { id: doc.id, ...data });
+                  const item = { id: doc.id, ...data };
+                  remoteMap.set(doc.id, item);
+                  putLocalAlert(channelId, item, false);
                 }
               });
-              if (onStatus) onStatus('connected');
+              const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
+              if (!fromCache) {
+                seenServerSnap = true;
+                if (onStatus) onStatus('connected');
+              } else if (!seenServerSnap && onStatus) {
+                onStatus('local');
+              }
               emit();
             },
             (err) => {
@@ -793,6 +906,7 @@
 
     return () => {
       closed = true;
+      localAlertSubscribers.get(channelId)?.delete(emit);
       if (typeof unsubFs === 'function') unsubFs();
       if (bc) bc.removeEventListener('message', onBcMessage);
     };
@@ -823,12 +937,14 @@
       onUpdate(Array.from(merged.values()));
     };
 
+    if (!localPresenceSubscribers.has(channelId)) localPresenceSubscribers.set(channelId, new Set());
+    localPresenceSubscribers.get(channelId).add(emit);
+
     const bc = getBroadcastChannel(channelId);
     const onBcMessage = (ev) => {
       const msg = ev && ev.data;
       if (msg && msg.kind === 'presence_upsert' && msg.presenceId && msg.data) {
-        putLocalPresence(channelId, msg.presenceId, msg.data);
-        emit();
+        putLocalPresence(channelId, msg.presenceId, msg.data, true);
       }
     };
     if (bc) bc.addEventListener('message', onBcMessage);
@@ -847,7 +963,7 @@
               snap.forEach((doc) => {
                 remoteMap.set(doc.id, { id: doc.id, ...doc.data() });
               });
-              if (onStatus) onStatus('connected');
+              if (onStatus && !(snap.metadata && snap.metadata.fromCache)) onStatus('connected');
               emit();
             },
             (err) => {
@@ -866,6 +982,7 @@
 
     return () => {
       closed = true;
+      localPresenceSubscribers.get(channelId)?.delete(emit);
       if (typeof unsubFs === 'function') unsubFs();
       if (bc) bc.removeEventListener('message', onBcMessage);
     };

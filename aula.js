@@ -281,6 +281,8 @@
       dom.connPill.classList.add('is-error');
       dom.connLabel.textContent = 'Reglas Firestore pendientes';
       dom.rulesWarningBox.hidden = false;
+    } else if (status === 'local') {
+      dom.connLabel.textContent = `Modo local · ${API.getDeviceTypeLabel(state.deviceType)}`;
     } else if (status === 'error') {
       dom.connPill.classList.add('is-error');
       dom.connLabel.textContent = 'Sin conexión (reintentando…)';
@@ -347,18 +349,22 @@
         btn.addEventListener('click', async () => {
           const id = btn.dataset.ackId;
           btn.disabled = true;
-          state.audioUnlocked = API.unlockAudio();
-          clearRemindersFor(id);
-          const res = await API.acknowledgeAlert({
-            channelId: state.config.channelId,
-            alertId: id,
-            acknowledgedBy: API.getDeviceTypeLabel(state.deviceType)
-          });
-          if (state.soundEnabled) API.playClassroomChime('ack');
-          if (res.ok) {
-            showToast('Confirmado a Jefatura · Ya baja');
-          } else {
-            showToast('Confirmación registrada en local');
+          try {
+            state.audioUnlocked = API.unlockAudio();
+            clearRemindersFor(id);
+            if (state.soundEnabled) API.playClassroomChime('ack');
+            const res = await API.acknowledgeAlert({
+              channelId: state.config.channelId,
+              alertId: id,
+              acknowledgedBy: API.getDeviceTypeLabel(state.deviceType)
+            });
+            if (res && res.ok) {
+              showToast('Confirmado a Jefatura · Ya baja');
+            } else {
+              showToast('Confirmado · Ya baja');
+            }
+          } finally {
+            btn.disabled = false;
           }
         });
       });
