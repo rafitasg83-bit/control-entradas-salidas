@@ -1073,6 +1073,28 @@
               />
             </div>
 
+            <div class="field">
+              <label class="field-label" for="inputDriveSecret">
+                <span>Clave secreta de Drive (protección RGPD)</span>
+              </label>
+              <div class="inline-actions">
+                <input
+                  id="inputDriveSecret"
+                  type="password"
+                  class="input"
+                  style="height: 40px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Se genera automáticamente al copiar Code.gs"
+                />
+                <button id="btnToggleDriveSecret" type="button" class="btn-secondary" style="height: 40px;" aria-label="Mostrar u ocultar clave">Ver</button>
+                <button id="btnGenerateDriveSecret" type="button" class="btn-secondary" style="height: 40px;">Generar</button>
+              </div>
+              <span style="font-size: 11.5px; color: var(--text-tertiary);">
+                Blindaje RGPD: impide que nadie pueda consultar ni añadir registros aunque obtenga la URL <code>/exec</code>.
+              </span>
+            </div>
+
             <div class="inline-actions">
               <button id="btnSaveAndTestDrive" type="button" class="btn-blue-sm">Conectar y probar</button>
               <button id="btnSyncPending" type="button" class="btn-secondary" hidden>Sincronizar pendientes</button>
@@ -1087,10 +1109,10 @@
               </summary>
               <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
                 <ol class="steps-list">
-                  <li>Crea una carpeta en el Google Drive del colegio y copia su <strong>ID</strong> (el texto al final del enlace después de <code>/folders/</code>).</li>
+                  <li>Crea una carpeta en el Google Drive institucional del colegio (<code>@g.educaand.es</code>) y copia su <strong>ID</strong> (el texto al final del enlace después de <code>/folders/</code>).</li>
                   <li>Abre <a class="drive-folder-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> con la cuenta del colegio y pulsa <strong>Nuevo proyecto</strong>.</li>
-                  <li>Pulsa <strong>Copiar código Code.gs</strong>, pégalo en el editor y sustituye <code>PEGA_AQUI_EL_ID_DE_TU_CARPETA</code> por el ID de tu carpeta.</li>
-                  <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (<em>Ejecutar como: Yo</em> · <em>Acceso: Cualquier usuario</em>) y pega la URL <code>/exec</code> arriba.</li>
+                  <li>Pulsa <strong>Copiar código Code.gs</strong> (ya lleva incluida automáticamente tu <code>API_SECRET</code> única), pégalo en el editor y sustituye <code>PEGA_AQUI_EL_ID_DE_TU_CARPETA</code> por el ID de tu carpeta.</li>
+                  <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (<em>Ejecutar como: Yo</em> · <em>Acceso: Cualquier usuario</em>), pega la URL <code>/exec</code> arriba y pulsa <strong>Conectar y probar</strong>.</li>
                 </ol>
                 <div class="inline-actions">
                   <button id="btnCopyAppsScript" type="button" class="btn-secondary">Copiar código Code.gs</button>
@@ -1369,6 +1391,6 @@
   <script src="aulya-license.js?v=5"></script>
   <script src="classroom-alerts.js?v=2"></script>
   <script src="qr-svg.js?v=1"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

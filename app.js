@@ -32,16 +32,48 @@
     }
   };
 
+  function generateDriveSecret() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return 'AP-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return 'AP-' + Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2);
+  }
+
+  function ensureDriveSecret() {
+    const current = String(state.settings.driveSecret || '').trim();
+    if (current.length >= 16) return current;
+    const fresh = generateDriveSecret();
+    state.settings.driveSecret = fresh;
+    saveSettings();
+    if (dom.inputDriveSecret) dom.inputDriveSecret.value = fresh;
+    return fresh;
+  }
+
   function buildAppsScriptCode() {
     const school = (state.settings.schoolName && state.settings.schoolName !== 'Control Escolar' ? state.settings.schoolName : 'Aulya Pass').replace(/'/g, "\\'");
-    return `// Conector Google Drive - ${school}
+    const secret = String(state.settings.driveSecret || '').trim() || 'PEGA_AQUI_LA_CLAVE_SECRETA_DE_AJUSTES';
+    const safeSecret = secret.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `// Conector Google Drive protegido (RGPD) - ${school}
 const FOLDER_ID = 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
+const API_SECRET = '${safeSecret}';
 const SHEET_NAME = 'Registro de Entradas y Salidas - ${school}';
 const SIGNATURES_FOLDER_NAME = 'Firmas';
 const HEADERS = [
   'ID', 'Fecha', 'Hora', 'Tipo', 'Alumno/a', 'Curso',
   'Familiar', 'DNI / NIE', 'Parentesco', 'Firma (Drive)', 'Observaciones', 'Timestamp ISO'
 ];
+
+function isAuthorized_(provided) {
+  if (!API_SECRET || API_SECRET.indexOf('PEGA_AQUI') === 0 || API_SECRET.length < 16) return false;
+  const a = String(provided || '');
+  const b = String(API_SECRET);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < b.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
 
 function getOrCreateSpreadsheet_() {
   const folder = DriveApp.getFolderById(FOLDER_ID);
@@ -132,22 +164,29 @@ function updateMonthlyCsvSnapshot_(sheet) {
   else folder.createFile(fileName, csv, MimeType.CSV);
 }
 
+// RGPD: doGet nunca devuelve registros ni IDs de carpeta.
 function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || '';
-  if (action === 'ping') return jsonResponse_({ ok: true, folderId: FOLDER_ID, sheet: SHEET_NAME });
-  if (action === 'list') return jsonResponse_({ ok: true, records: getRecords_() });
   try {
     return HtmlService.createHtmlOutputFromFile('Index').setTitle('Aulya Pass · Entradas y Salidas').addMetaTag('viewport', 'width=device-width, initial-scale=1');
   } catch (err) {
-    return jsonResponse_({ ok: true, message: 'Conector activo', records: getRecords_() });
+    return jsonResponse_({ ok: true, secured: true, message: 'Aulya Pass · Conector Drive protegido' });
   }
 }
 
 function doPost(e) {
-  const payload = JSON.parse(e.postData.contents || '{}');
-  if (payload.action === 'add' && payload.record) return jsonResponse_(addRecord_(payload.record));
-  if (payload.action === 'delete' && payload.id) return jsonResponse_(deleteRecord_(payload.id));
-  return jsonResponse_({ ok: false, error: 'Acción no reconocida' });
+  try {
+    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (!isAuthorized_(payload.secret)) {
+      return jsonResponse_({ ok: false, code: 401, error: 'Acceso no autorizado: clave secreta inválida' });
+    }
+    if (payload.action === 'ping') return jsonResponse_({ ok: true, secured: true, sheet: SHEET_NAME });
+    if (payload.action === 'list') return jsonResponse_({ ok: true, records: getRecords_() });
+    if (payload.action === 'add' && payload.record) return jsonResponse_(addRecord_(payload.record));
+    if (payload.action === 'delete' && payload.id) return jsonResponse_(deleteRecord_(payload.id));
+    return jsonResponse_({ ok: false, error: 'Acción no reconocida' });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: String(err) });
+  }
 }
 
 function jsonResponse_(obj) {
@@ -173,6 +212,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       stages: ['infantil', 'primaria'],
       lines: 2,
       scriptUrl: '',
+      driveSecret: '',
       pinEnabled: true,
       privacyMode: true,
       pin: '1234',
@@ -346,6 +386,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     btnCopyFirestoreRules: $('btnCopyFirestoreRules'),
     firestoreRulesPreview: $('firestoreRulesPreview'),
     inputScriptUrl: $('inputScriptUrl'),
+    inputDriveSecret: $('inputDriveSecret'),
+    btnToggleDriveSecret: $('btnToggleDriveSecret'),
+    btnGenerateDriveSecret: $('btnGenerateDriveSecret'),
     btnSaveAndTestDrive: $('btnSaveAndTestDrive'),
     btnSyncPending: $('btnSyncPending'),
     btnDisconnectDrive: $('btnDisconnectDrive'),
@@ -622,6 +665,21 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     }
   }
 
+  function getDriveSecret() {
+    return String(state.settings.driveSecret || '').trim();
+  }
+
+  async function postToDriveScript(url, payload) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json().catch(() => ({ ok: true }));
+    return data;
+  }
+
   async function pushRecordToDrive(record) {
     if (!isDriveConnected()) return false;
     state.syncing = true;
@@ -636,12 +694,14 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
             .apiAddRecord(record);
         });
       } else {
-        const res = await fetch(state.settings.scriptUrl.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'add', record })
+        const data = await postToDriveScript(state.settings.scriptUrl.trim(), {
+          action: 'add',
+          secret: getDriveSecret(),
+          record
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || 'Error al guardar en Drive');
+        }
       }
       record.synced = true;
       saveRecords();
@@ -667,10 +727,10 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
             .apiDeleteRecord(id);
         });
       } else {
-        await fetch(state.settings.scriptUrl.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', id })
+        await postToDriveScript(state.settings.scriptUrl.trim(), {
+          action: 'delete',
+          secret: getDriveSecret(),
+          id
         });
       }
     } catch (err) {
@@ -688,6 +748,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     updateDriveStatusUI();
 
     try {
+      const scriptUrl = state.settings.scriptUrl.trim();
+      const secret = getDriveSecret();
+
       // 1. Subir registros pendientes no-demo
       const pending = state.records.filter((r) => !r.synced && !r.demo);
       for (const rec of pending) {
@@ -699,17 +762,21 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
               .apiAddRecord(rec);
           });
         } else {
-          const res = await fetch(state.settings.scriptUrl.trim(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'add', record: rec })
+          const data = await postToDriveScript(scriptUrl, {
+            action: 'add',
+            secret,
+            record: rec
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!data || data.ok === false) {
+            const err = new Error((data && data.error) || 'Error al subir registro');
+            if (data && data.code === 401) err.authError = true;
+            throw err;
+          }
         }
         rec.synced = true;
       }
 
-      // 2. Descargar historial compartido desde Drive
+      // 2. Descargar historial compartido desde Drive (POST autenticado con API_SECRET)
       let remoteRecords = [];
       if (state.isNativeAppsScript) {
         remoteRecords = await new Promise((resolve, reject) => {
@@ -719,13 +786,29 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
             .apiListRecords();
         });
       } else {
-        const url = new URL(state.settings.scriptUrl.trim());
-        url.searchParams.set('action', 'list');
-        const res = await fetch(url.toString());
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (Array.isArray(data.records)) {
-          remoteRecords = data.records;
+        const listRes = await postToDriveScript(scriptUrl, {
+          action: 'list',
+          secret
+        });
+        if (listRes && listRes.code === 401) {
+          const err = new Error(listRes.error || 'Clave secreta de Drive incorrecta');
+          err.authError = true;
+          throw err;
+        }
+        if (listRes && listRes.ok && Array.isArray(listRes.records)) {
+          remoteRecords = listRes.records;
+        } else if (!secret && listRes && listRes.ok === false) {
+          // Compatibilidad temporal con instalaciones antiguas de Code.gs sin clave
+          const url = new URL(scriptUrl);
+          url.searchParams.set('action', 'list');
+          const res = await fetch(url.toString());
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (Array.isArray(data.records)) {
+            remoteRecords = data.records;
+          }
+        } else if (listRes && listRes.ok === false) {
+          throw new Error(listRes.error || 'No se pudo consultar el historial de Drive');
         }
       }
 
@@ -744,12 +827,16 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       saveRecords();
 
       if (showFeedback) {
-        showToast('Sincronizado con Google Drive (App/)');
+        showToast('Sincronizado con Google Drive');
       }
     } catch (err) {
       console.warn('Error en sincronización:', err);
       if (showFeedback) {
-        showToast('No se pudo conectar con Drive. Revisa la URL en Ajustes.');
+        showToast(
+          err && err.authError
+            ? 'Clave secreta de Drive incorrecta. Revísala en Ajustes.'
+            : 'No se pudo conectar con Drive. Revisa la URL y clave en Ajustes.'
+        );
       }
     } finally {
       state.syncing = false;
@@ -2373,6 +2460,9 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       if (typeof payload.scriptUrl === 'string') {
         state.settings.scriptUrl = payload.scriptUrl.trim();
       }
+      if (typeof payload.driveSecret === 'string') {
+        state.settings.driveSecret = payload.driveSecret.trim();
+      }
       if (typeof payload.lateAlertEnabled === 'boolean') {
         state.settings.lateAlertEnabled = payload.lateAlertEnabled;
       }
@@ -2408,6 +2498,16 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
     requirePinThen(() => {
       dom.inputSchoolName.value = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
       dom.inputScriptUrl.value = state.settings.scriptUrl || '';
+      if (!state.settings.scriptUrl.trim() && !String(state.settings.driveSecret || '').trim()) {
+        ensureDriveSecret();
+      }
+      if (dom.inputDriveSecret) {
+        dom.inputDriveSecret.value = state.settings.driveSecret || '';
+        dom.inputDriveSecret.type = 'password';
+      }
+      if (dom.btnToggleDriveSecret) {
+        dom.btnToggleDriveSecret.textContent = 'Ver';
+      }
       dom.togglePinEnabled.checked = Boolean(state.settings.pinEnabled);
       dom.togglePrivacyMode.checked = Boolean(state.settings.privacyMode);
       dom.toggleLateAlertEnabled.checked = state.settings.lateAlertEnabled !== false;
@@ -2429,9 +2529,13 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       dom.pinChangeMsg.textContent = '';
       syncSettingsSchoolControlsUI();
       refreshSettingsDriveSnippetUI();
-      dom.driveConnectionMsg.textContent = isDriveConnected()
-        ? 'Conexión activa con Google Drive de este colegio.'
-        : 'Actualmente los registros se guardan en el dispositivo. Conecta Google Apps Script para guardarlos automáticamente en la carpeta de Drive de este colegio.';
+      if (isDriveConnected()) {
+        dom.driveConnectionMsg.textContent = getDriveSecret()
+          ? 'Conexión activa y protegida con clave secreta (RGPD).'
+          : 'Conexión activa con versión antigua de Code.gs (sin clave). Pulsa "Generar", actualiza Code.gs en Apps Script y pulsa "Conectar y probar" para blindar tus registros.';
+      } else {
+        dom.driveConnectionMsg.textContent = 'Actualmente los registros se guardan en el dispositivo. Conecta Google Apps Script para guardarlos automáticamente en la carpeta de Drive de este colegio.';
+      }
       updateDriveStatusUI();
       dom.settingsModal.hidden = false;
     }, 'Introduce el PIN para abrir los ajustes');
@@ -2958,28 +3062,55 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
 
   async function saveAndTestDriveConnection() {
     const rawUrl = dom.inputScriptUrl.value.trim();
+    const rawSecret = dom.inputDriveSecret ? dom.inputDriveSecret.value.trim() : '';
     if (!rawUrl) {
       dom.driveConnectionMsg.textContent = 'Introduce la URL de implementación de Google Apps Script (/exec).';
       return;
     }
 
-    dom.driveConnectionMsg.textContent = 'Comprobando conexión con Google Drive…';
+    dom.driveConnectionMsg.textContent = 'Comprobando conexión segura con Google Drive…';
     try {
-      const testUrl = new URL(rawUrl);
-      testUrl.searchParams.set('action', 'ping');
-      const res = await fetch(testUrl.toString());
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (!data.ok) throw new Error('Respuesta no válida');
+      const data = await postToDriveScript(rawUrl, {
+        action: 'ping',
+        secret: rawSecret
+      });
+
+      if (data && data.code === 401) {
+        dom.driveConnectionMsg.textContent =
+          'Clave secreta incorrecta. Comprueba que API_SECRET en Code.gs coincide exactamente con la clave de arriba (y recuerda implementar una nueva versión en Apps Script).';
+        return;
+      }
+
+      let isSecured = Boolean(data && data.ok && data.secured);
+      if (!data || !data.ok) {
+        // Compatibilidad temporal con Code.gs antiguo (solo si no se introdujo clave)
+        if (!rawSecret) {
+          const testUrl = new URL(rawUrl);
+          testUrl.searchParams.set('action', 'ping');
+          const res = await fetch(testUrl.toString());
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const legacyData = await res.json();
+          if (!legacyData || !legacyData.ok) throw new Error('Respuesta no válida');
+          isSecured = false;
+        } else {
+          throw new Error((data && data.error) || 'Respuesta no válida');
+        }
+      }
 
       state.settings.scriptUrl = rawUrl;
+      state.settings.driveSecret = rawSecret;
       saveSettings();
-      dom.driveConnectionMsg.textContent = 'Conectado correctamente con Google Drive. Sincronizando…';
+      refreshSettingsDriveSnippetUI();
+      dom.driveConnectionMsg.textContent = isSecured
+        ? 'Conectado y protegido con clave secreta. Sincronizando…'
+        : 'Conectado (Code.gs antiguo sin clave). Sincronizando…';
       await syncWithDrive(true);
-      dom.driveConnectionMsg.textContent = 'Conexión verificada y sincronizada con la carpeta de Drive del colegio.';
+      dom.driveConnectionMsg.textContent = isSecured
+        ? 'Conexión verificada, protegida con clave secreta (RGPD) y sincronizada con Google Drive.'
+        : 'Conectado con una versión antigua de Code.gs (sin clave). Te recomendamos pulsar "Generar" y actualizar Code.gs en Apps Script para blindar los registros.';
     } catch (err) {
       dom.driveConnectionMsg.textContent =
-        'No se pudo verificar la URL. Asegúrate de desplegar la aplicación web con acceso "Cualquier usuario" y copiar la URL terminada en /exec.';
+        'No se pudo verificar la URL. Asegúrate de desplegar la aplicación web con acceso "Cualquier usuario", copiar la URL terminada en /exec y pegar la misma clave API_SECRET en Code.gs.';
     }
   }
 
@@ -3173,6 +3304,7 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
         stages: state.settings.stages,
         lines: state.settings.lines,
         scriptUrl: state.settings.scriptUrl,
+        driveSecret: state.settings.driveSecret || '',
         lateAlertEnabled: state.settings.lateAlertEnabled !== false,
         lateCutoff: getLateCutoff(),
         lateMonthlyLimit: getLateMonthlyLimit(),
@@ -3441,23 +3573,60 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
       showToast('Nombre del centro actualizado');
     });
 
+    if (dom.btnToggleDriveSecret && dom.inputDriveSecret) {
+      dom.btnToggleDriveSecret.addEventListener('click', () => {
+        const showing = dom.inputDriveSecret.type === 'text';
+        dom.inputDriveSecret.type = showing ? 'password' : 'text';
+        dom.btnToggleDriveSecret.textContent = showing ? 'Ver' : 'Ocultar';
+      });
+    }
+
+    if (dom.btnGenerateDriveSecret && dom.inputDriveSecret) {
+      dom.btnGenerateDriveSecret.addEventListener('click', () => {
+        const hadConnected = Boolean(state.settings.scriptUrl.trim() && state.settings.driveSecret);
+        if (hadConnected && !confirm('¿Generar una nueva clave secreta? Tendrás que actualizar API_SECRET en Apps Script y desplegar una nueva versión.')) {
+          return;
+        }
+        const fresh = generateDriveSecret();
+        state.settings.driveSecret = fresh;
+        dom.inputDriveSecret.value = fresh;
+        dom.inputDriveSecret.type = 'text';
+        if (dom.btnToggleDriveSecret) dom.btnToggleDriveSecret.textContent = 'Ocultar';
+        saveSettings();
+        refreshSettingsDriveSnippetUI();
+        showToast('Nueva clave secreta generada · Code.gs actualizado');
+      });
+    }
+
+    if (dom.inputDriveSecret) {
+      dom.inputDriveSecret.addEventListener('input', () => {
+        state.settings.driveSecret = dom.inputDriveSecret.value.trim();
+        refreshSettingsDriveSnippetUI();
+      });
+    }
+
     dom.btnSaveAndTestDrive.addEventListener('click', () => {
       if (requirePassLicense('Conectar el Google Drive del colegio está disponible con la licencia de tu centro.')) saveAndTestDriveConnection();
     });
     dom.btnSyncPending.addEventListener('click', () => syncWithDrive(true));
     dom.btnDisconnectDrive.addEventListener('click', () => {
       state.settings.scriptUrl = '';
+      state.settings.driveSecret = '';
       dom.inputScriptUrl.value = '';
+      if (dom.inputDriveSecret) dom.inputDriveSecret.value = '';
       saveSettings();
+      refreshSettingsDriveSnippetUI();
       updateDriveStatusUI();
       dom.driveConnectionMsg.textContent = 'Desconectado de Google Drive. Guardado en modo local.';
       showToast('Google Drive desconectado');
     });
 
     dom.btnCopyAppsScript.addEventListener('click', async () => {
+      ensureDriveSecret();
+      refreshSettingsDriveSnippetUI();
       try {
         await navigator.clipboard.writeText(buildAppsScriptCode());
-        showToast('Código Code.gs copiado al portapapeles');
+        showToast('Código Code.gs copiado (con clave secreta incluida)');
       } catch {
         showToast('Selecciona y copia el código manualmente');
       }

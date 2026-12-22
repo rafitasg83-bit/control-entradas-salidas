@@ -1,19 +1,17 @@
-/**
- * Conector de Google Drive — Control de Entradas y Salidas Escolares
- *
- * Carpeta destino en Google Drive: App/
- * ID de carpeta: 1Y4ES6_FPgMZnnJX2IdqowYd8InkOGE5x
- *
- * Qué hace este script automáticamente:
- * 1. Crea (o reutiliza) una Hoja de Cálculo llamada "Registro de Entradas y Salidas"
- *    directamente dentro de tu carpeta App/ en Google Drive.
- * 2. Crea (o reutiliza) una subcarpeta "Firmas" dentro de App/ y guarda cada firma
- *    táctil en formato PNG, enlazándola directamente en la fila correspondiente.
- * 3. Actualiza un archivo CSV mensual (entradas-salidas-AAAA-MM.csv) dentro de App/,
- *    listo para abrir directamente en Excel.
- */
+// Conector de Google Drive — Aulya Pass (Control de Entradas y Salidas Escolares)
+//
+// Carpeta destino en Google Drive: App/
+// Qué hace este script automáticamente:
+// 1. Crea (o reutiliza) una Hoja de Cálculo llamada "Registro de Entradas y Salidas"
+//    directamente dentro de la carpeta del centro en Google Drive.
+// 2. Crea (o reutiliza) una subcarpeta "Firmas" y guarda cada firma táctil en PNG,
+//    enlazándola en la fila correspondiente (privada dentro del Drive del centro).
+// 3. Actualiza un archivo CSV mensual (entradas-salidas-AAAA-MM.csv) listo para Excel.
+// 4. Protege el acceso mediante API_SECRET (RGPD): nunca expone registros por GET ni
+//    sin la clave secreta del colegio.
 
-const FOLDER_ID = '1Y4ES6_FPgMZnnJX2IdqowYd8InkOGE5x';
+const FOLDER_ID = 'PEGA_AQUI_EL_ID_DE_TU_CARPETA';
+const API_SECRET = 'PEGA_AQUI_LA_CLAVE_SECRETA_DE_AJUSTES';
 const SHEET_NAME = 'Registro de Entradas y Salidas';
 const SIGNATURES_FOLDER_NAME = 'Firmas';
 const HEADERS = [
@@ -30,6 +28,20 @@ const HEADERS = [
   'Observaciones',
   'Timestamp ISO'
 ];
+
+function isAuthorized_(provided) {
+  if (!API_SECRET || API_SECRET.indexOf('PEGA_AQUI') === 0 || API_SECRET.length < 16) {
+    return false;
+  }
+  const a = String(provided || '');
+  const b = String(API_SECRET);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < b.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
 
 function getOrCreateSpreadsheet_() {
   const folder = DriveApp.getFolderById(FOLDER_ID);
@@ -175,32 +187,18 @@ function updateMonthlyCsvSnapshot_(sheet) {
   }
 }
 
+// RGPD: doGet nunca devuelve registros ni IDs de carpeta.
 function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || '';
-  if (action === 'ping') {
-    return jsonResponse_({
-      ok: true,
-      folderId: FOLDER_ID,
-      sheet: SHEET_NAME
-    });
-  }
-  if (action === 'list') {
-    return jsonResponse_({
-      ok: true,
-      records: getRecords_()
-    });
-  }
-
   try {
     return HtmlService.createHtmlOutputFromFile('Index')
-      .setTitle('Control de Entradas y Salidas')
+      .setTitle('Aulya Pass · Control de Entradas y Salidas')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   } catch (err) {
     return jsonResponse_({
       ok: true,
-      message: 'Conector de Google Drive activo',
-      records: getRecords_()
+      secured: true,
+      message: 'Aulya Pass · Conector Drive protegido'
     });
   }
 }
@@ -208,6 +206,26 @@ function doGet(e) {
 function doPost(e) {
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (!isAuthorized_(payload.secret)) {
+      return jsonResponse_({
+        ok: false,
+        code: 401,
+        error: 'Acceso no autorizado: clave secreta inválida o no configurada'
+      });
+    }
+    if (payload.action === 'ping') {
+      return jsonResponse_({
+        ok: true,
+        secured: true,
+        sheet: SHEET_NAME
+      });
+    }
+    if (payload.action === 'list') {
+      return jsonResponse_({
+        ok: true,
+        records: getRecords_()
+      });
+    }
     if (payload.action === 'add' && payload.record) {
       return jsonResponse_(addRecord_(payload.record));
     }
