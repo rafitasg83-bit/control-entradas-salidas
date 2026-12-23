@@ -26,7 +26,7 @@
     }
   </script>
   <link rel="stylesheet" href="styles.css?v=6" />
-  <link rel="stylesheet" href="aulya-license.css?v=7" />
+  <link rel="stylesheet" href="aulya-license.css?v=8" />
   <script>
     (function () {
       try {
@@ -381,6 +381,20 @@
           </svg>
           <span>Ajustes</span>
         </button>
+        <button id="btnToggleFullscreen" class="icon-btn" type="button" hidden aria-label="Modo pantalla completa para recepción" title="Pantalla completa (modo kiosco)">
+          <svg id="fsIconEnter" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg id="fsIconExit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
         <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Cambiar apariencia claro u oscuro" title="Apariencia claro / oscuro">
           <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
             <circle cx="12" cy="12" r="4"/>
@@ -393,6 +407,8 @@
       </div>
     </div>
   </header>
+
+  <div id="passOfflineBanner" class="pass-offline-banner" hidden role="status" aria-live="polite"></div>
 
   <main class="main">
     <div id="aulyaLicenseBannerSlot"></div>
@@ -1394,7 +1410,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="aulya-license-config.js?v=4"></script>
-  <script src="aulya-license.js?v=7"></script>
+  <script src="aulya-license.js?v=8"></script>
   <script src="classroom-alerts.js?v=2"></script>
   <script src="qr-svg.js?v=1"></script>
   <script src="app.js?v=5"></script>

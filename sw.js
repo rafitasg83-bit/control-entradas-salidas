@@ -5,14 +5,14 @@
    © 2026 Rafael Sánchez Guzmán. Todos los derechos reservados.
    ========================================================================== */
 
-const CACHE_NAME = 'aulya-pass-v7';
+const CACHE_NAME = 'aulya-pass-v8';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=6',
-  './aulya-license.css?v=7',
+  './aulya-license.css?v=8',
   './aulya-license-config.js?v=4',
-  './aulya-license.js?v=7',
+  './aulya-license.js?v=8',
   './classroom-alerts.js?v=2',
   './qr-svg.js?v=1',
   './app.js?v=5',

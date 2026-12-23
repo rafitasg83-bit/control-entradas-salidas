@@ -429,12 +429,14 @@
       const guideKey = 'aulya_pass_guide_dismissed_v1';
       let guideDismissed = false;
       try { guideDismissed = localStorage.getItem(guideKey) === '1'; } catch {}
+      const todayStats = computeTodayPassSummary();
 
       slot.innerHTML = `
         <div class="aulya-demo-bar is-unlocked">
           <div class="aulya-demo-left">
             <span class="aulya-demo-pill">✓ ${planLabel}</span>
             <span class="aulya-demo-text">${escapeHTML(school)}</span>
+            <span id="passTodaySummaryPill" class="pass-today-pill" title="Movimientos registrados hoy en este dispositivo">Hoy: <strong>${todayStats.entradas}</strong> ent. · <strong>${todayStats.salidas}</strong> sal.</span>
           </div>
           <div class="aulya-demo-actions">
             ${guideDismissed ? '<button type="button" id="aulyaShowGuideBtn" class="aulya-demo-btn-ghost">Guía rápida</button>' : ''}
@@ -977,6 +979,95 @@
     }).catch(() => {});
   }
 
+  function computeTodayPassSummary() {
+    let entradas = 0;
+    let salidas = 0;
+    try {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const today = `${y}-${m}-${d}`;
+      const raw = localStorage.getItem('ces_records_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list)) {
+        list.forEach((r) => {
+          if (r && r.date === today) {
+            if (String(r.type || '').toLowerCase() === 'salida') salidas++;
+            else entradas++;
+          }
+        });
+      }
+    } catch {}
+    return { entradas, salidas };
+  }
+
+  function refreshTodaySummaryPill() {
+    const el = document.getElementById('passTodaySummaryPill');
+    if (!el) return;
+    const stats = computeTodayPassSummary();
+    el.innerHTML = `Hoy: <strong>${stats.entradas}</strong> ent. · <strong>${stats.salidas}</strong> sal.`;
+  }
+
+  function initPassReceptionEnhancements() {
+    // 1. Live Offline / Online Reassurance Banner
+    const offlineBanner = document.getElementById('passOfflineBanner');
+    let onlineFlashTimer = null;
+    function syncOnlineBanner(justReconnected) {
+      if (!offlineBanner) return;
+      clearTimeout(onlineFlashTimer);
+      if (!navigator.onLine) {
+        offlineBanner.className = 'pass-offline-banner is-offline';
+        offlineBanner.textContent = '⚠ Sin conexión a Internet — Los registros siguen funcionando y se guardan seguros en este dispositivo.';
+        offlineBanner.hidden = false;
+      } else if (justReconnected) {
+        offlineBanner.className = 'pass-offline-banner is-online';
+        offlineBanner.textContent = '✓ Conexión recuperada · Listo para sincronizar con Google Drive.';
+        offlineBanner.hidden = false;
+        onlineFlashTimer = setTimeout(() => { offlineBanner.hidden = true; }, 3500);
+      } else {
+        offlineBanner.hidden = true;
+      }
+    }
+    syncOnlineBanner(false);
+    window.addEventListener('offline', () => syncOnlineBanner(false));
+    window.addEventListener('online', () => syncOnlineBanner(true));
+
+    // 2. Fullscreen / Kiosk Toggle for Reception Tablets & Interactive Panels
+    const fsBtn = document.getElementById('btnToggleFullscreen');
+    const fsEnter = document.getElementById('fsIconEnter');
+    const fsExit = document.getElementById('fsIconExit');
+    const canFs = Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+    if (fsBtn && canFs) {
+      fsBtn.hidden = false;
+      const syncFsIcons = () => {
+        const active = Boolean(document.fullscreenElement);
+        if (fsEnter) fsEnter.hidden = active;
+        if (fsExit) fsExit.hidden = !active;
+        fsBtn.title = active ? 'Salir de pantalla completa' : 'Pantalla completa (modo kiosco)';
+      };
+      fsBtn.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsIcons);
+      syncFsIcons();
+    }
+
+    // 3. Keep Today Summary Pill Live-Synced whenever app.js updates #todayCountBadge
+    const badge = document.getElementById('todayCountBadge');
+    if (badge && typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => refreshTodaySummaryPill());
+      obs.observe(badge, { childList: true, characterData: true, subtree: true });
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'ces_records_v1') refreshTodaySummaryPill();
+    });
+  }
+
   function registerOfflineServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
@@ -994,6 +1085,7 @@
     silentVerifyTabletIfNeeded();
     bootFirebaseAndRedirect();
     trackVisitOnce();
+    initPassReceptionEnhancements();
     registerOfflineServiceWorker();
   }
 
