@@ -521,3 +521,149 @@
   gap: 8px;
 }
 
+/* =========================================================================
+   v7 Reception 3-Step Quick Guide (shown once after activation, dismissible)
+   ========================================================================= */
+.pass-quick-guide {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f0fdf8 0%, #f0f7ff 100%);
+  border: 1px solid rgba(0, 168, 143, 0.24);
+  box-shadow: 0 8px 22px -14px rgba(6, 36, 78, 0.16);
+}
+
+[data-theme="dark"] .pass-quick-guide {
+  background: linear-gradient(135deg, rgba(0, 184, 148, 0.12) 0%, rgba(56, 182, 255, 0.10) 100%);
+  border-color: rgba(92, 245, 180, 0.24);
+}
+
+.pass-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.pass-guide-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pass-guide-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #00a88f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pass-guide-title strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #06244e;
+}
+
+[data-theme="dark"] .pass-guide-title strong {
+  color: #f3f8ff;
+}
+
+.pass-guide-dismiss {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(6, 36, 78, 0.14);
+  background: #ffffff;
+  color: #294666;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pass-guide-dismiss:hover {
+  background: #eef5fc;
+  border-color: rgba(6, 36, 78, 0.26);
+}
+
+[data-theme="dark"] .pass-guide-dismiss {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 197, 255, 0.20);
+  color: #d7e8fb;
+}
+
+.pass-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pass-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(6, 36, 78, 0.07);
+}
+
+[data-theme="dark"] .pass-guide-step {
+  background: rgba(6, 20, 44, 0.56);
+  border-color: rgba(148, 197, 255, 0.12);
+}
+
+.pass-guide-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00c49a, #008f78);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.pass-guide-step > div > strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #06244e;
+  margin-bottom: 2px;
+}
+
+[data-theme="dark"] .pass-guide-step > div > strong {
+  color: #ffffff;
+}
+
+.pass-guide-step > div > span {
+  display: block;
+  font-size: 11.8px;
+  line-height: 1.4;
+  color: #46617b;
+}
+
+[data-theme="dark"] .pass-guide-step > div > span {
+  color: #aac4e2;
+}
+
+@media (max-width: 760px) {
+  .pass-guide-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+

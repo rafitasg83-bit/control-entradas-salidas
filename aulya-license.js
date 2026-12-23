@@ -426,19 +426,71 @@
       const planLabel = (licenseState && licenseState.plan === 'superlicencia')
         ? 'Superlicencia'
         : ((licenseState && licenseState.plan === 'vitalicia') ? 'Licencia vitalicia' : 'Licencia activa');
+      const guideKey = 'aulya_pass_guide_dismissed_v1';
+      let guideDismissed = false;
+      try { guideDismissed = localStorage.getItem(guideKey) === '1'; } catch {}
+
       slot.innerHTML = `
         <div class="aulya-demo-bar is-unlocked">
           <div class="aulya-demo-left">
             <span class="aulya-demo-pill">✓ ${planLabel}</span>
-            <span class="aulya-demo-text">${school}</span>
+            <span class="aulya-demo-text">${escapeHTML(school)}</span>
           </div>
           <div class="aulya-demo-actions">
+            ${guideDismissed ? '<button type="button" id="aulyaShowGuideBtn" class="aulya-demo-btn-ghost">Guía rápida</button>' : ''}
             <button type="button" id="aulyaSignOutBtn" class="aulya-demo-btn-ghost">Cerrar sesión</button>
           </div>
         </div>
+        ${guideDismissed ? '' : `
+        <div id="passQuickGuide" class="pass-quick-guide" role="region" aria-label="Primeros pasos en recepción">
+          <div class="pass-guide-head">
+            <div class="pass-guide-title">
+              <span class="pass-guide-badge">Primeros pasos</span>
+              <strong>Pon en marcha la tablet de recepción en 3 pasos</strong>
+            </div>
+            <button type="button" id="passGuideDismissBtn" class="pass-guide-dismiss">Entendido, ocultar</button>
+          </div>
+          <div class="pass-guide-steps">
+            <div class="pass-guide-step">
+              <span class="pass-guide-num">1</span>
+              <div>
+                <strong>Configura tu centro y PIN</strong>
+                <span>En <em>Ajustes</em> (arriba) añade el nombre del colegio, las clases y tu PIN de dirección.</span>
+              </div>
+            </div>
+            <div class="pass-guide-step">
+              <span class="pass-guide-num">2</span>
+              <div>
+                <strong>Conecta Google Drive</strong>
+                <span>Pega la URL del script en <em>Ajustes → Sincronización</em> para copias automáticas en tu nube.</span>
+              </div>
+            </div>
+            <div class="pass-guide-step">
+              <span class="pass-guide-num">3</span>
+              <div>
+                <strong>Activa avisos en las aulas</strong>
+                <span>Pulsa <em>Enlaces a aulas</em> y comparte el enlace único con el claustro para avisos al instante.</span>
+              </div>
+            </div>
+          </div>
+        </div>`}
       `;
       const btn = slot.querySelector('#aulyaSignOutBtn');
       if (btn) btn.addEventListener('click', signOut);
+      const dismissBtn = slot.querySelector('#passGuideDismissBtn');
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => {
+          try { localStorage.setItem(guideKey, '1'); } catch {}
+          renderDemoBanner();
+        });
+      }
+      const showGuideBtn = slot.querySelector('#aulyaShowGuideBtn');
+      if (showGuideBtn) {
+        showGuideBtn.addEventListener('click', () => {
+          try { localStorage.removeItem(guideKey); } catch {}
+          renderDemoBanner();
+        });
+      }
       return;
     }
 
@@ -925,6 +977,16 @@
     }).catch(() => {});
   }
 
+  function registerOfflineServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+    });
+  }
+
   function start() {
     initWelcomeGate();
     renderDemoBanner();
@@ -932,6 +994,7 @@
     silentVerifyTabletIfNeeded();
     bootFirebaseAndRedirect();
     trackVisitOnce();
+    registerOfflineServiceWorker();
   }
 
   if (document.readyState === 'loading') {
