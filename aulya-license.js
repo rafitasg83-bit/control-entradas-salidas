@@ -713,9 +713,92 @@
       });
     });
 
+    const buyStripeBtn = document.getElementById('wBuyStripeBtn');
+    const buyStripeStatus = document.getElementById('wBuyStripeStatus');
+    function setBuyStripeStatus(msg, type) {
+      if (!buyStripeStatus) return;
+      if (!msg) {
+        buyStripeStatus.textContent = '';
+        buyStripeStatus.className = 'w-status hidden';
+        return;
+      }
+      buyStripeStatus.textContent = msg;
+      buyStripeStatus.className = 'w-status ' + (type === 'error' ? 'is-error' : 'is-info');
+    }
+
+    if (buyStripeBtn) {
+      buyStripeBtn.addEventListener('click', async () => {
+        setBuyStripeStatus('', '');
+        const emailEl = document.getElementById('wBuyEmail');
+        const schoolEl = document.getElementById('wBuySchool');
+        const nameEl = document.getElementById('wBuyName');
+        const emailVal = (emailEl ? emailEl.value : '').trim();
+        if (!emailVal || !emailVal.includes('@')) {
+          setBuyStripeStatus('Introduce primero el correo @g.educaand.es del centro para enviarte el código al instante tras el pago.', 'error');
+          if (emailEl) emailEl.focus();
+          return;
+        }
+        const checked = screen.querySelector('input[name="wPlan"]:checked');
+        const planCode = checked ? checked.value : 'pass_centro_anual';
+        const stripePlan = planCode === 'pack_centro_anual' ? 'pack_pass_seneca' : 'pass_centro';
+        const base = String(cfg.backendUrl || '').replace(/\/+$/, '');
+        buyStripeBtn.disabled = true;
+        setBuyStripeStatus('Conectando con pasarela segura Stripe…', 'info');
+        try {
+          const res = await fetch(`${base}/api/stripe/create-checkout`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              planCode: stripePlan,
+              email: emailVal.toLowerCase(),
+              schoolName: (schoolEl ? schoolEl.value : '').trim(),
+              name: (nameEl ? nameEl.value : '').trim(),
+              successUrl: `${window.location.origin}${window.location.pathname}?pago=ok`,
+              cancelUrl: `${window.location.origin}${window.location.pathname}?pago=cancelado`
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json && json.url) {
+            window.location.href = json.url;
+            return;
+          }
+          setBuyStripeStatus('El pago instantáneo con tarjeta se está activando. Pulsa «Solicitar factura / transferencia» debajo y te enviaremos el código hoy mismo.', 'error');
+        } catch {
+          setBuyStripeStatus('No se pudo conectar con Stripe. Puedes solicitar factura/transferencia aquí debajo.', 'error');
+        } finally {
+          buyStripeBtn.disabled = false;
+        }
+      });
+    }
+
+    // Handle return from Stripe Checkout (?pago=ok or ?pago=cancelado)
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const pago = qs.get('pago');
+      if (pago === 'ok') {
+        setDemoDismissed(false);
+        switchTab('login');
+        if (codeWrap) codeWrap.classList.remove('hidden');
+        if (toggleCodeBtn) toggleCodeBtn.textContent = 'Ocultar código';
+        setWelcomeStatus('✓ ¡Pago completado con éxito! Revisa tu correo: te hemos enviado tu código de centro. Pégalo arriba y entra con tu cuenta @g.educaand.es.', 'info');
+        if (codeInput) codeInput.focus();
+        qs.delete('pago');
+        const cleanUrl = window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash;
+        window.history.replaceState({}, '', cleanUrl);
+      } else if (pago === 'cancelado') {
+        setDemoDismissed(false);
+        switchTab('buy');
+        setBuyStripeStatus('Pago cancelado. Puedes reintentarlo o solicitar factura/transferencia para tu centro.', 'info');
+        qs.delete('pago');
+        const cleanUrl = window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch {}
+
     if (buyForm) {
       buyForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        setBuyStripeStatus('', '');
         const checked = screen.querySelector('input[name="wPlan"]:checked');
         const planCode = checked ? checked.value : 'pass_centro_anual';
         if (buySubmitBtn) buySubmitBtn.disabled = true;
