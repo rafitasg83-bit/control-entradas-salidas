@@ -508,7 +508,7 @@
         </div>
         <div class="aulya-demo-actions">
           <button type="button" id="aulyaOpenAuthBannerBtn" class="aulya-demo-btn-primary">Activar / Entrar</button>
-          <button type="button" id="aulyaOpenBuyBannerBtn" class="aulya-demo-btn-ghost">Comprar licencia</button>
+          <button type="button" id="aulyaOpenBuyBannerBtn" class="aulya-demo-btn-ghost">Solicitar prueba</button>
         </div>
       </div>
     `;
@@ -576,8 +576,8 @@
   async function submitLicenseRequest(data) {
     const planCode = data.planCode === 'pack_centro_anual' ? 'pack_centro_anual' : 'pass_centro_anual';
     const planLabel = planCode === 'pack_centro_anual'
-      ? 'Pack Centro: Aulya Pass + Séneca Clic (59 €/curso · ahorra 29 €)'
-      : 'Aulya Pass · Licencia Centro Completo (39 €/curso · oferta lanzamiento)';
+      ? 'Ecosistema Aulya · Lista de espera / Prueba completa'
+      : 'Aulya Pass · Solicitud de prueba para centro';
     const supportEmail = cfg.contributeEmail || 'info@aulya.es';
     const reqUrl = cfg.requestLicenseUrl || 'https://aulya.es/#contacto';
     const payload = {
@@ -594,9 +594,9 @@
       requestedAt: new Date().toISOString()
     };
 
-    const subject = `[Aulya Pass · ${planCode === 'pack_centro_anual' ? 'Pack 59€' : 'Centro 39€'}] Solicitud de licencia — ${payload.schoolName || payload.name}`;
+    const subject = `[Aulya Pass · ${planCode === 'pack_centro_anual' ? 'Lista Ecosistema' : 'Prueba Centro'}] Solicitud de prueba / lista de espera — ${payload.schoolName || payload.name}`;
     const body =
-      `Solicitud de licencia Aulya Pass\n` +
+      `Solicitud de prueba / lista de espera — Aulya Pass\n` +
       `-------------------------------------\n` +
       `Modalidad: ${planLabel}\n` +
       `Nombre: ${payload.name}\n` +
@@ -767,92 +767,9 @@
       });
     });
 
-    const buyStripeBtn = document.getElementById('wBuyStripeBtn');
-    const buyStripeStatus = document.getElementById('wBuyStripeStatus');
-    function setBuyStripeStatus(msg, type) {
-      if (!buyStripeStatus) return;
-      if (!msg) {
-        buyStripeStatus.textContent = '';
-        buyStripeStatus.className = 'w-status hidden';
-        return;
-      }
-      buyStripeStatus.textContent = msg;
-      buyStripeStatus.className = 'w-status ' + (type === 'error' ? 'is-error' : 'is-info');
-    }
-
-    if (buyStripeBtn) {
-      buyStripeBtn.addEventListener('click', async () => {
-        setBuyStripeStatus('', '');
-        const emailEl = document.getElementById('wBuyEmail');
-        const schoolEl = document.getElementById('wBuySchool');
-        const nameEl = document.getElementById('wBuyName');
-        const emailVal = (emailEl ? emailEl.value : '').trim();
-        if (!emailVal || !emailVal.includes('@')) {
-          setBuyStripeStatus('Introduce primero el correo @g.educaand.es del centro para enviarte el código al instante tras el pago.', 'error');
-          if (emailEl) emailEl.focus();
-          return;
-        }
-        const checked = screen.querySelector('input[name="wPlan"]:checked');
-        const planCode = checked ? checked.value : 'pass_centro_anual';
-        const stripePlan = planCode === 'pack_centro_anual' ? 'pack_pass_seneca' : 'pass_centro';
-        const base = String(cfg.backendUrl || '').replace(/\/+$/, '');
-        buyStripeBtn.disabled = true;
-        setBuyStripeStatus('Conectando con pasarela segura Stripe…', 'info');
-        try {
-          const res = await fetch(`${base}/api/stripe/create-checkout`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              planCode: stripePlan,
-              email: emailVal.toLowerCase(),
-              schoolName: (schoolEl ? schoolEl.value : '').trim(),
-              name: (nameEl ? nameEl.value : '').trim(),
-              successUrl: `${window.location.origin}${window.location.pathname}?pago=ok`,
-              cancelUrl: `${window.location.origin}${window.location.pathname}?pago=cancelado`
-            })
-          });
-          const json = await res.json().catch(() => ({}));
-          if (res.ok && json && json.url) {
-            window.location.href = json.url;
-            return;
-          }
-          setBuyStripeStatus('El pago instantáneo con tarjeta se está activando. Pulsa «Solicitar factura / transferencia» debajo y te enviaremos el código hoy mismo.', 'error');
-        } catch {
-          setBuyStripeStatus('No se pudo conectar con Stripe. Puedes solicitar factura/transferencia aquí debajo.', 'error');
-        } finally {
-          buyStripeBtn.disabled = false;
-        }
-      });
-    }
-
-    // Handle return from Stripe Checkout (?pago=ok or ?pago=cancelado)
-    try {
-      const qs = new URLSearchParams(window.location.search);
-      const pago = qs.get('pago');
-      if (pago === 'ok') {
-        setDemoDismissed(false);
-        switchTab('login');
-        if (codeWrap) codeWrap.classList.remove('hidden');
-        if (toggleCodeBtn) toggleCodeBtn.textContent = 'Ocultar código';
-        setWelcomeStatus('✓ ¡Pago completado con éxito! Revisa tu correo: te hemos enviado tu código de centro. Pégalo arriba y entra con tu cuenta @g.educaand.es.', 'info');
-        if (codeInput) codeInput.focus();
-        qs.delete('pago');
-        const cleanUrl = window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash;
-        window.history.replaceState({}, '', cleanUrl);
-      } else if (pago === 'cancelado') {
-        setDemoDismissed(false);
-        switchTab('buy');
-        setBuyStripeStatus('Pago cancelado. Puedes reintentarlo o solicitar factura/transferencia para tu centro.', 'info');
-        qs.delete('pago');
-        const cleanUrl = window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash;
-        window.history.replaceState({}, '', cleanUrl);
-      }
-    } catch {}
-
     if (buyForm) {
       buyForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        setBuyStripeStatus('', '');
         const checked = screen.querySelector('input[name="wPlan"]:checked');
         const planCode = checked ? checked.value : 'pass_centro_anual';
         if (buySubmitBtn) buySubmitBtn.disabled = true;
@@ -871,13 +788,13 @@
             if (res.ok) {
               buySuccess.innerHTML = `
                 <strong>✓ ¡Solicitud registrada correctamente!</strong>
-                <span>Hemos recibido tu solicitud para <b>${escapeHTML(res.payload.schoolName)}</b>. Te enviaremos el código de activación del centro a <b>${escapeHTML(res.payload.email)}</b>.</span>
+                <span>Hemos recibido tu solicitud de prueba / lista de espera para <b>${escapeHTML(res.payload.schoolName)}</b>. Te responderemos cuanto antes en <b>${escapeHTML(res.payload.email)}</b>.</span>
                 <button type="button" id="wSuccessHaveCodeBtn" class="w-buy-banner-btn" style="align-self:flex-start;">Ya tengo mi código →</button>
               `;
             } else {
               buySuccess.innerHTML = `
-                <strong>Tu solicitud de licencia está lista</strong>
-                <span>Envíala en un clic desde tu correo para recibir tu código de activación cuanto antes en <b>${escapeHTML(res.payload.email)}</b>.</span>
+                <strong>Tu solicitud está lista para enviar</strong>
+                <span>Envíala en un clic desde tu correo para recibir respuesta o tu código de prueba en <b>${escapeHTML(res.payload.email)}</b>.</span>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                   <a href="${res.mailtoHref}" class="w-buy-banner-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Enviar por correo (${escapeHTML(res.supportEmail)})</a>
                   <button type="button" id="wSuccessHaveCodeBtn" class="w-text-link">Ya tengo código</button>

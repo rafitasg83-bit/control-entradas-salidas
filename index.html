@@ -139,11 +139,11 @@
 
         <!-- Right / Main Elevated Activation & Purchase Card -->
         <div class="welcome-card">
-          <div class="welcome-tabs" role="tablist" aria-label="Activación o compra de licencia">
+          <div class="welcome-tabs" role="tablist" aria-label="Activación o solicitud de prueba">
             <button id="wTabLogin" type="button" class="welcome-tab is-active" role="tab" aria-selected="true">Activar / Entrar</button>
             <button id="wTabBuy" type="button" class="welcome-tab" role="tab" aria-selected="false">
-              <span>Comprar licencia</span>
-              <span class="welcome-tab-price">39 €</span>
+              <span>Solicitar prueba</span>
+              <span class="welcome-tab-price">Lista</span>
             </button>
           </div>
 
@@ -219,42 +219,42 @@
 
             <div id="wAuthStatus" class="w-status hidden" role="status" aria-live="polite"></div>
 
-            <!-- Prominent Buy CTA Strip -->
+            <!-- Trial / Waitlist CTA Strip -->
             <div class="w-buy-banner">
               <div class="w-buy-banner-copy">
-                <strong>¿Tu colegio aún no tiene licencia?</strong>
-                <span>Centro completo 39 €/curso · Pack con Séneca Clic 59 €</span>
+                <strong>¿Quieres probarlo en tu colegio?</strong>
+                <span>Actualmente en fase de pruebas · Aún no a la venta</span>
               </div>
-              <button id="wJumpToBuyBtn" type="button" class="w-buy-banner-btn">Comprar →</button>
+              <button id="wJumpToBuyBtn" type="button" class="w-buy-banner-btn">Solicitar →</button>
             </div>
           </div>
 
-          <!-- PANE 2: Purchase / Request School License -->
+          <!-- PANE 2: Trial / Waitlist Request -->
           <div id="wPaneBuy" class="welcome-pane hidden">
             <div class="welcome-card-head">
-              <h2>Licencia de centro Aulya Pass</h2>
-              <p>Pago único por curso escolar · Sin cuotas por alumno ni por tablet.</p>
+              <h2>Prueba de centro o lista de espera</h2>
+              <p>Aulya Pass aún no está a la venta · Solicita un código de prueba o apúntate sin compromiso.</p>
             </div>
 
-            <div class="w-plans" role="radiogroup" aria-label="Plan de licencia">
+            <div class="w-plans" role="radiogroup" aria-label="Modalidad de solicitud">
               <label class="w-plan-card w-plan-featured is-selected" data-plan="pass_centro_anual">
                 <input type="radio" name="wPlan" value="pass_centro_anual" checked />
-                <span class="w-plan-ribbon">Oferta lanzamiento</span>
+                <span class="w-plan-ribbon">Centro piloto</span>
                 <div class="w-plan-top">
-                  <strong>Aulya Pass · Centro Completo</strong>
-                  <span class="w-plan-price"><s>59 €</s> 39 €<small>/curso</small></span>
+                  <strong>Aulya Pass · Prueba de Centro</strong>
+                  <span class="w-plan-price">Gratis<small> prueba</small></span>
                 </div>
-                <span class="w-plan-desc">Tablets/PC ilimitados · Registros sin límite · PIN, alertas, Drive y Excel</span>
+                <span class="w-plan-desc">Evaluación completa en recepción · PIN, firma táctil, alertas, Drive y Excel</span>
               </label>
 
               <label class="w-plan-card" data-plan="pack_centro_anual">
                 <input type="radio" name="wPlan" value="pack_centro_anual" />
-                <span class="w-plan-ribbon" style="background:#009474;color:#ffffff;">Ahorra 29 €</span>
+                <span class="w-plan-ribbon" style="background:#009474;color:#ffffff;">Acceso anticipado</span>
                 <div class="w-plan-top">
-                  <strong>Pack: Aulya Pass + Séneca Clic</strong>
-                  <span class="w-plan-price"><s>88 €</s> 59 €<small>/curso</small></span>
+                  <strong>Lista de espera · Ecosistema Aulya</strong>
+                  <span class="w-plan-price">Lista de espera</span>
                 </div>
-                <span class="w-plan-desc">Recepción digital ilimitada + 363 rutas de Séneca para todo el claustro</span>
+                <span class="w-plan-desc">Aulya Pass + Séneca Clic + Aulya Gestión para todo tu centro educativo</span>
               </label>
             </div>
 
@@ -296,15 +296,12 @@
               </div>
 
               <div class="w-buy-actions">
-                <button id="wBuyStripeBtn" type="button" class="w-btn-primary">
-                  <span>Pagar ahora con tarjeta / Apple Pay</span>
+                <button id="wBuySubmitBtn" type="submit" class="w-btn-primary">
+                  <span>Enviar solicitud de prueba / lista de espera</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                    <line x1="1" y1="10" x2="23" y2="10"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
                   </svg>
-                </button>
-                <button id="wBuySubmitBtn" type="submit" class="w-btn-google">
-                  <span>Solicitar factura / transferencia (Centros)</span>
                 </button>
               </div>
               <div id="wBuyStripeStatus" class="w-status hidden" role="status" aria-live="polite"></div>
@@ -1410,7 +1407,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="aulya-license-config.js?v=4"></script>
-  <script src="aulya-license.js?v=8"></script>
+  <script src="aulya-license.js?v=9"></script>
   <script src="classroom-alerts.js?v=2"></script>
   <script src="qr-svg.js?v=1"></script>
   <script src="app.js?v=5"></script>
