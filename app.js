@@ -2123,10 +2123,17 @@ function apiDeleteRecord(id) { return deleteRecord_(id); }`;
   }
 
   function renderAll() {
-    const displayName = (!state.settings.schoolName || state.settings.schoolName === 'Control Escolar') ? 'Aulya Pass' : state.settings.schoolName;
-    dom.schoolNameDisplay.textContent = displayName;
+    const isDefaultBrand = !state.settings.schoolName || state.settings.schoolName === 'Control Escolar' || state.settings.schoolName === 'Aulya Pass';
+    const displayName = isDefaultBrand ? 'Aulya Pass' : state.settings.schoolName;
+    if (isDefaultBrand) {
+      dom.schoolNameDisplay.classList.add('is-aulya-brand');
+      dom.schoolNameDisplay.innerHTML = 'Aulya <em class="brand-sub-tag">PASS</em>';
+    } else {
+      dom.schoolNameDisplay.classList.remove('is-aulya-brand');
+      dom.schoolNameDisplay.textContent = displayName;
+    }
     const brandSub = document.getElementById('brandSubtitle');
-    if (brandSub) brandSub.textContent = displayName === 'Aulya Pass' ? 'Entradas y salidas' : 'Aulya Pass · Entradas y salidas';
+    if (brandSub) brandSub.textContent = isDefaultBrand ? 'Entradas y salidas' : 'Aulya Pass · Entradas y salidas';
     renderCourseFilterOptions();
     renderRecentToday();
     renderHistory();

@@ -71,6 +71,7 @@
   --duration-slow: 360ms;
 
   /* Typography */
+  --font-brand: "Bodoni Moda", "Bodoni 72", "Didot", Georgia, serif;
   --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -245,6 +246,28 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.brand-title.is-aulya-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-brand);
+  font-optical-sizing: auto;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+
+.brand-sub-tag {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #5cf5b4;
 }
 
 .brand-subtitle {
@@ -2616,10 +2639,12 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-  font-size: 21px;
+  font-family: var(--font-brand);
+  font-optical-sizing: auto;
+  font-size: 25px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  line-height: 1;
   color: #ffffff;
 }
 
@@ -2649,16 +2674,21 @@ button {
   box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
 }
 
-.welcome-brand-app span {
+.welcome-brand-app > span {
   display: flex;
   flex-direction: column;
   line-height: 1.12;
 }
 
 .welcome-brand-app strong {
-  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-  font-size: 17px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-brand);
+  font-optical-sizing: auto;
+  font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: #ffffff;
 }
 
