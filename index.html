@@ -1,6 +1,31 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <!-- Google Consent Mode v2 + Google Tag (GTM-N3W75NWX) -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function () {
+      var saved = null;
+      try {
+        var m = document.cookie.match(/(?:^|;\s*)aulya_analytics_consent=([^;]+)/);
+        saved = (m && decodeURIComponent(m[1])) || localStorage.getItem('aulya_analytics_consent');
+      } catch (e) {}
+      gtag('consent', 'default', {
+        analytics_storage: saved === 'granted' ? 'granted' : 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        wait_for_update: 500
+      });
+    })();
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N3W75NWX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1405,6 +1430,61 @@
 
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Aviso discreto de cookies RGPD (sincronizado en .aulya.es) -->
+  <style>
+    .aulya-ck{position:fixed;right:18px;bottom:18px;z-index:99999;width:min(380px,calc(100vw - 24px));padding:15px 16px;border-radius:16px;background:rgba(6,33,71,.96);color:#f8fafc;border:1px solid rgba(92,245,200,.28);box-shadow:0 16px 40px rgba(2,12,27,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:inherit}
+    .aulya-ck[hidden]{display:none}
+    .aulya-ck-t{margin:0 0 4px;font-size:.88rem;font-weight:700;color:#fff}
+    .aulya-ck-p{margin:0 0 12px;font-size:.78rem;line-height:1.45;color:rgba(226,232,240,.86)}
+    .aulya-ck-a{display:flex;gap:8px;justify-content:flex-end}
+    .aulya-ck-b{padding:7px 13px;border-radius:9px;font-size:.78rem;font-weight:700;cursor:pointer;border:1px solid transparent}
+    .aulya-ck-no{background:rgba(255,255,255,.08);color:#e2e8f0;border-color:rgba(255,255,255,.18)}
+    .aulya-ck-ok{background:#00b894;color:#041630}
+    @media (max-width:768px){.aulya-ck{left:12px;right:12px;bottom:78px;width:auto}}
+  </style>
+  <aside id="aulyaCookieBanner" class="aulya-ck" role="dialog" aria-label="Preferencias de cookies" hidden>
+    <p class="aulya-ck-t">Cookies de medición</p>
+    <p class="aulya-ck-p">Usamos solo estadísticas anónimas de visitas (Google Analytics) para mejorar Aulya Pass. Los registros del alumnado no se comparten nunca.</p>
+    <div class="aulya-ck-a">
+      <button id="aulyaCkNo" type="button" class="aulya-ck-b aulya-ck-no">Solo esenciales</button>
+      <button id="aulyaCkOk" type="button" class="aulya-ck-b aulya-ck-ok">Aceptar</button>
+    </div>
+  </aside>
+  <script>
+    (function () {
+      var KEY = 'aulya_analytics_consent';
+      var banner = document.getElementById('aulyaCookieBanner');
+      if (!banner) return;
+      function readConsent() {
+        try {
+          var m = document.cookie.match(/(?:^|;\s*)aulya_analytics_consent=([^;]+)/);
+          return (m && decodeURIComponent(m[1])) || localStorage.getItem(KEY);
+        } catch (e) { return null; }
+      }
+      function saveConsent(state) {
+        try {
+          localStorage.setItem(KEY, state);
+          var isAulya = location.hostname === 'aulya.es' || location.hostname.endsWith('.aulya.es');
+          var dom = isAulya ? '; Domain=.aulya.es' : '';
+          var sec = location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = KEY + '=' + encodeURIComponent(state) + '; Path=/; Max-Age=31536000; SameSite=Lax' + dom + sec;
+        } catch (e) {}
+        if (typeof window.gtag === 'function') {
+          window.gtag('consent', 'update', {
+            analytics_storage: state === 'granted' ? 'granted' : 'denied',
+            ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+          });
+        }
+        banner.hidden = true;
+      }
+      if (!readConsent()) banner.hidden = false;
+      var ok = document.getElementById('aulyaCkOk');
+      var no = document.getElementById('aulyaCkNo');
+      if (ok) ok.addEventListener('click', function () { saveConsent('granted'); });
+      if (no) no.addEventListener('click', function () { saveConsent('denied'); });
+    })();
+  </script>
 
   <script src="aulya-license-config.js?v=4"></script>
   <script src="aulya-license.js?v=9"></script>
